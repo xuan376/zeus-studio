@@ -1,0 +1,1385 @@
+{
+  "meta": {
+    "title": "Zepp OS 设备兼容矩阵",
+    "sourceUrl": "https://docs.zepp.com/zh-cn/docs/reference/related-resources/device-list/",
+    "sourceSnapshot": "device-list-v3.html",
+    "fetchedAt": "2026-12-15",
+    "deviceCount": 41,
+    "notes": [
+      "deviceSources[].cn=true 表示官方页面带 `*` 标注，即该 deviceSource 为中国大陆版本（如 11141376* -> {id:11141376, cn:true}）。",
+      "官方页面上为 \"-\" 的字段在 JSON 中为 null，未做任何猜测。",
+      "apiLevel 为 null 且 zeppOS=true 的设备是 Zepp OS 1.0 设备（官方页面 API_LEVEL 列为 \"-\"）：不支持 API_LEVEL，只能运行 1.0 体系小程序。",
+      "zeppOS=false 的 7 款设备来自官方页面「非 Zepp OS 的设备」表，不参与 API_LEVEL 校验，仅用于识别 deviceSource 是否指向非 Zepp OS 设备。",
+      "Amazfit Active Max 在 v2 文档页面重复出现且「支持副屏应用」与 v3 页面矛盾（v2 写否，v3 写是）；此处以 v3 最新页面为准。",
+      "supportsSecondaryWidget 为 null 表示官方页面写 \"-\"（未标注/不适用）。"
+    ]
+  },
+  "shapes": {
+    "round": "圆形",
+    "square": "方形",
+    "band": "带状（手环条状屏）"
+  },
+  "groups": {
+    "zeppOS": [
+      "Amazfit Balance 3",
+      "Amazfit Balance Ultra",
+      "Amazfit Bip Max",
+      "Amazfit Cheetah 2 Ultra",
+      "Cheetah 2 Pro",
+      "Active 3 Premium",
+      "Amazfit T-Rex Ultra 2",
+      "Amazfit Active Max",
+      "Amazfit T-Rex 3 Pro (44mm)",
+      "Amazfit T-Rex 3 Pro (48mm)",
+      "Amazfit Active 2 (Square)",
+      "Amazfit Balance 2",
+      "Amazfit Bip 6",
+      "Active 2 (Round)",
+      "Amazfit T-Rex 3",
+      "Amazfit Bip 5 Unity",
+      "Amazfit Active Edge",
+      "Amazfit Active",
+      "Amazfit Balance",
+      "Amazfit Cheetah (Square)",
+      "Amazfit Bip 5",
+      "Amazfit Cheetah Pro",
+      "Amazfit Cheetah (Round)",
+      "Amazfit T-Rex Ultra",
+      "Amazfit GTR Mini",
+      "Amazfit GTR 4",
+      "Amazfit GTS 4",
+      "Amazfit GTS 4 mini",
+      "Amazfit Falcon",
+      "Amazfit Band 7",
+      "Amazfit GTR 3 Pro",
+      "Amazfit GTR 3",
+      "Amazfit GTS 3",
+      "Amazfit T-Rex 2"
+    ],
+    "nonZeppOS": [
+      "Amazfit GTR 2",
+      "Amazfit GTR 2e",
+      "Zepp E (Round)",
+      "Zepp E (Square)",
+      "Amazfit T-Rex Pro",
+      "Amazfit Pop",
+      "Amazfit GTS 2 mini"
+    ]
+  },
+  "devices": [
+    {
+      "name": "Amazfit Balance 3",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 480,
+        "height": 480
+      },
+      "apiLevel": "4.4",
+      "zeppOSVersion": "5.0",
+      "cornerRadius": null,
+      "physicalKeys": 5,
+      "watchfacePreview": {
+        "width": 324,
+        "height": 324
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 11141376,
+          "cn": true
+        },
+        {
+          "id": 11141377,
+          "cn": false
+        },
+        {
+          "id": 11141379,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Balance Ultra",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 480,
+        "height": 480
+      },
+      "apiLevel": "4.4",
+      "zeppOSVersion": "5.0",
+      "cornerRadius": null,
+      "physicalKeys": 5,
+      "watchfacePreview": {
+        "width": 324,
+        "height": 324
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 11075840,
+          "cn": true
+        },
+        {
+          "id": 11075841,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Bip Max",
+      "zeppOS": true,
+      "shape": "square",
+      "shapeRaw": "方形",
+      "resolution": {
+        "width": 432,
+        "height": 514
+      },
+      "apiLevel": "4.4",
+      "zeppOSVersion": "5.0",
+      "cornerRadius": 106,
+      "physicalKeys": 2,
+      "watchfacePreview": {
+        "width": 294,
+        "height": 350
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 11206915,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Cheetah 2 Ultra",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 480,
+        "height": 480
+      },
+      "apiLevel": "4.3",
+      "zeppOSVersion": "5.0",
+      "cornerRadius": null,
+      "physicalKeys": 4,
+      "watchfacePreview": {
+        "width": 324,
+        "height": 324
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 9961728,
+          "cn": true
+        },
+        {
+          "id": 9961729,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Cheetah 2 Pro",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 466,
+        "height": 466
+      },
+      "apiLevel": "4.3",
+      "zeppOSVersion": "5.0",
+      "cornerRadius": null,
+      "physicalKeys": 4,
+      "watchfacePreview": {
+        "width": 314,
+        "height": 314
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 11010304,
+          "cn": true
+        },
+        {
+          "id": 11010305,
+          "cn": false
+        },
+        {
+          "id": 11010307,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Active 3 Premium",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 466,
+        "height": 466
+      },
+      "apiLevel": "4.2",
+      "zeppOSVersion": "5.0",
+      "cornerRadius": null,
+      "physicalKeys": 4,
+      "watchfacePreview": {
+        "width": 314,
+        "height": 314
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 10944768,
+          "cn": true
+        },
+        {
+          "id": 10944769,
+          "cn": false
+        },
+        {
+          "id": 10944771,
+          "cn": false
+        },
+        {
+          "id": 10948867,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit T-Rex Ultra 2",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 480,
+        "height": 480
+      },
+      "apiLevel": "4.2",
+      "zeppOSVersion": "5.0",
+      "cornerRadius": null,
+      "physicalKeys": 4,
+      "watchfacePreview": {
+        "width": 324,
+        "height": 324
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 10879232,
+          "cn": true
+        },
+        {
+          "id": 10879233,
+          "cn": false
+        },
+        {
+          "id": 10879235,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Active Max",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 480,
+        "height": 480
+      },
+      "apiLevel": "4.2",
+      "zeppOSVersion": "5.0",
+      "cornerRadius": null,
+      "physicalKeys": 2,
+      "watchfacePreview": {
+        "width": 324,
+        "height": 324
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 10813697,
+          "cn": false
+        },
+        {
+          "id": 10813699,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit T-Rex 3 Pro (44mm)",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 466,
+        "height": 466
+      },
+      "apiLevel": "4.2",
+      "zeppOSVersion": "5.0",
+      "cornerRadius": null,
+      "physicalKeys": 4,
+      "watchfacePreview": {
+        "width": 314,
+        "height": 314
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 10682624,
+          "cn": true
+        },
+        {
+          "id": 10682625,
+          "cn": false
+        },
+        {
+          "id": 10682627,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit T-Rex 3 Pro (48mm)",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 480,
+        "height": 480
+      },
+      "apiLevel": "4.2",
+      "zeppOSVersion": "5.0",
+      "cornerRadius": null,
+      "physicalKeys": 4,
+      "watchfacePreview": {
+        "width": 324,
+        "height": 324
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 10551552,
+          "cn": true
+        },
+        {
+          "id": 10551553,
+          "cn": false
+        },
+        {
+          "id": 10551555,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Active 2 (Square)",
+      "zeppOS": true,
+      "shape": "square",
+      "shapeRaw": "方形",
+      "resolution": {
+        "width": 390,
+        "height": 450
+      },
+      "apiLevel": "4.2",
+      "zeppOSVersion": "5.0",
+      "cornerRadius": 86,
+      "physicalKeys": 2,
+      "watchfacePreview": {
+        "width": 266,
+        "height": 307
+      },
+      "supportsSecondaryWidget": true,
+      "deviceSources": [
+        {
+          "id": 10223872,
+          "cn": true
+        },
+        {
+          "id": 10223873,
+          "cn": false
+        },
+        {
+          "id": 10223875,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Balance 2",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 480,
+        "height": 480
+      },
+      "apiLevel": "4.2",
+      "zeppOSVersion": "5.0",
+      "cornerRadius": null,
+      "physicalKeys": 2,
+      "watchfacePreview": {
+        "width": 324,
+        "height": 324
+      },
+      "supportsSecondaryWidget": true,
+      "deviceSources": [
+        {
+          "id": 9568512,
+          "cn": true
+        },
+        {
+          "id": 9568513,
+          "cn": false
+        },
+        {
+          "id": 9568515,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Bip 6",
+      "zeppOS": true,
+      "shape": "square",
+      "shapeRaw": "方形",
+      "resolution": {
+        "width": 390,
+        "height": 450
+      },
+      "apiLevel": "4.2",
+      "zeppOSVersion": "5.0",
+      "cornerRadius": 86,
+      "physicalKeys": 2,
+      "watchfacePreview": {
+        "width": 266,
+        "height": 307
+      },
+      "supportsSecondaryWidget": true,
+      "deviceSources": [
+        {
+          "id": 9765120,
+          "cn": true
+        },
+        {
+          "id": 9765121,
+          "cn": false
+        },
+        {
+          "id": 10158337,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Active 2 (Round)",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 466,
+        "height": 466
+      },
+      "apiLevel": "4.2",
+      "zeppOSVersion": "5.0",
+      "cornerRadius": null,
+      "physicalKeys": 2,
+      "watchfacePreview": {
+        "width": 314,
+        "height": 314
+      },
+      "supportsSecondaryWidget": true,
+      "deviceSources": [
+        {
+          "id": 8913152,
+          "cn": true
+        },
+        {
+          "id": 8913153,
+          "cn": false
+        },
+        {
+          "id": 8913155,
+          "cn": false
+        },
+        {
+          "id": 8913159,
+          "cn": false
+        },
+        {
+          "id": 10092800,
+          "cn": true
+        },
+        {
+          "id": 10092801,
+          "cn": false
+        },
+        {
+          "id": 10092803,
+          "cn": false
+        },
+        {
+          "id": 10092807,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit T-Rex 3",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 480,
+        "height": 480
+      },
+      "apiLevel": "4.0",
+      "zeppOSVersion": "4.5",
+      "cornerRadius": null,
+      "physicalKeys": 4,
+      "watchfacePreview": {
+        "width": 324,
+        "height": 324
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 8716544,
+          "cn": true
+        },
+        {
+          "id": 8716545,
+          "cn": false
+        },
+        {
+          "id": 8716547,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Bip 5 Unity",
+      "zeppOS": true,
+      "shape": "square",
+      "shapeRaw": "方形",
+      "resolution": {
+        "width": 320,
+        "height": 380
+      },
+      "apiLevel": "3.0",
+      "zeppOSVersion": "3.0",
+      "cornerRadius": 69,
+      "physicalKeys": 1,
+      "watchfacePreview": {
+        "width": 200,
+        "height": 238
+      },
+      "supportsSecondaryWidget": true,
+      "deviceSources": [
+        {
+          "id": 8782081,
+          "cn": false
+        },
+        {
+          "id": 8782088,
+          "cn": false
+        },
+        {
+          "id": 8782089,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Active Edge",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 360,
+        "height": 360
+      },
+      "apiLevel": "3.5",
+      "zeppOSVersion": "3.5",
+      "cornerRadius": null,
+      "physicalKeys": 4,
+      "watchfacePreview": {
+        "width": 243,
+        "height": 243
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 8388864,
+          "cn": true
+        },
+        {
+          "id": 8388865,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Active",
+      "zeppOS": true,
+      "shape": "square",
+      "shapeRaw": "方形",
+      "resolution": {
+        "width": 390,
+        "height": 450
+      },
+      "apiLevel": "3.6",
+      "zeppOSVersion": "4.0",
+      "cornerRadius": 86,
+      "physicalKeys": 1,
+      "watchfacePreview": {
+        "width": 266,
+        "height": 307
+      },
+      "supportsSecondaryWidget": true,
+      "deviceSources": [
+        {
+          "id": 8323328,
+          "cn": true
+        },
+        {
+          "id": 8323329,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Balance",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 480,
+        "height": 480
+      },
+      "apiLevel": "3.7",
+      "zeppOSVersion": "4.0",
+      "cornerRadius": null,
+      "physicalKeys": 2,
+      "watchfacePreview": {
+        "width": 324,
+        "height": 324
+      },
+      "supportsSecondaryWidget": true,
+      "deviceSources": [
+        {
+          "id": 8519936,
+          "cn": true
+        },
+        {
+          "id": 8519937,
+          "cn": false
+        },
+        {
+          "id": 8519939,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Cheetah (Square)",
+      "zeppOS": true,
+      "shape": "square",
+      "shapeRaw": "方形",
+      "resolution": {
+        "width": 390,
+        "height": 450
+      },
+      "apiLevel": "3.6",
+      "zeppOSVersion": "3.5",
+      "cornerRadius": 86,
+      "physicalKeys": 3,
+      "watchfacePreview": {
+        "width": 266,
+        "height": 307
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 8257793,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Bip 5",
+      "zeppOS": true,
+      "shape": "square",
+      "shapeRaw": "方形",
+      "resolution": {
+        "width": 320,
+        "height": 380
+      },
+      "apiLevel": "2.1",
+      "zeppOSVersion": "2.1",
+      "cornerRadius": 69,
+      "physicalKeys": 1,
+      "watchfacePreview": {
+        "width": 200,
+        "height": 238
+      },
+      "supportsSecondaryWidget": true,
+      "deviceSources": [
+        {
+          "id": 8454400,
+          "cn": true
+        },
+        {
+          "id": 8454401,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Cheetah Pro",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 480,
+        "height": 480
+      },
+      "apiLevel": "3.6",
+      "zeppOSVersion": "3.5",
+      "cornerRadius": null,
+      "physicalKeys": 2,
+      "watchfacePreview": {
+        "width": 324,
+        "height": 324
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 8126720,
+          "cn": true
+        },
+        {
+          "id": 8126721,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Cheetah (Round)",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 454,
+        "height": 454
+      },
+      "apiLevel": "3.6",
+      "zeppOSVersion": "3.5",
+      "cornerRadius": null,
+      "physicalKeys": 2,
+      "watchfacePreview": {
+        "width": 306,
+        "height": 306
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 8192256,
+          "cn": true
+        },
+        {
+          "id": 8192257,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit T-Rex Ultra",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 454,
+        "height": 454
+      },
+      "apiLevel": "3.6",
+      "zeppOSVersion": "3.5",
+      "cornerRadius": null,
+      "physicalKeys": 4,
+      "watchfacePreview": {
+        "width": 306,
+        "height": 306
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 6553856,
+          "cn": true
+        },
+        {
+          "id": 6553857,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit GTR Mini",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 416,
+        "height": 416
+      },
+      "apiLevel": "2.0",
+      "zeppOSVersion": "2.0",
+      "cornerRadius": null,
+      "physicalKeys": 1,
+      "watchfacePreview": {
+        "width": 280,
+        "height": 280
+      },
+      "supportsSecondaryWidget": true,
+      "deviceSources": [
+        {
+          "id": 250,
+          "cn": false
+        },
+        {
+          "id": 251,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit GTR 4",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 466,
+        "height": 466
+      },
+      "apiLevel": "3.5",
+      "zeppOSVersion": "3.5",
+      "cornerRadius": null,
+      "physicalKeys": 2,
+      "watchfacePreview": {
+        "width": 314,
+        "height": 314
+      },
+      "supportsSecondaryWidget": true,
+      "deviceSources": [
+        {
+          "id": 7930112,
+          "cn": true
+        },
+        {
+          "id": 7930113,
+          "cn": false
+        },
+        {
+          "id": 7864577,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit GTS 4",
+      "zeppOS": true,
+      "shape": "square",
+      "shapeRaw": "方形",
+      "resolution": {
+        "width": 390,
+        "height": 450
+      },
+      "apiLevel": "3.5",
+      "zeppOSVersion": "3.5",
+      "cornerRadius": 86,
+      "physicalKeys": 1,
+      "watchfacePreview": {
+        "width": 266,
+        "height": 307
+      },
+      "supportsSecondaryWidget": true,
+      "deviceSources": [
+        {
+          "id": 7995648,
+          "cn": true
+        },
+        {
+          "id": 7995649,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit GTS 4 mini",
+      "zeppOS": true,
+      "shape": "square",
+      "shapeRaw": "方形",
+      "resolution": {
+        "width": 336,
+        "height": 384
+      },
+      "apiLevel": null,
+      "zeppOSVersion": "1.0",
+      "cornerRadius": 80,
+      "physicalKeys": 1,
+      "watchfacePreview": {
+        "width": 228,
+        "height": 260
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 246,
+          "cn": true
+        },
+        {
+          "id": 247,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Falcon",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 416,
+        "height": 416
+      },
+      "apiLevel": "3.6",
+      "zeppOSVersion": "3.5",
+      "cornerRadius": null,
+      "physicalKeys": 4,
+      "watchfacePreview": {
+        "width": 280,
+        "height": 280
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 414,
+          "cn": true
+        },
+        {
+          "id": 415,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Band 7",
+      "zeppOS": true,
+      "shape": "band",
+      "shapeRaw": "带状",
+      "resolution": {
+        "width": 194,
+        "height": 368
+      },
+      "apiLevel": null,
+      "zeppOSVersion": "1.0",
+      "cornerRadius": 25,
+      "physicalKeys": null,
+      "watchfacePreview": {
+        "width": 152,
+        "height": 288
+      },
+      "supportsSecondaryWidget": null,
+      "deviceSources": [
+        {
+          "id": 252,
+          "cn": false
+        },
+        {
+          "id": 253,
+          "cn": false
+        },
+        {
+          "id": 254,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit GTR 3 Pro",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 480,
+        "height": 480
+      },
+      "apiLevel": null,
+      "zeppOSVersion": "1.0",
+      "cornerRadius": null,
+      "physicalKeys": 2,
+      "watchfacePreview": {
+        "width": 324,
+        "height": 324
+      },
+      "supportsSecondaryWidget": null,
+      "deviceSources": [
+        {
+          "id": 229,
+          "cn": true
+        },
+        {
+          "id": 230,
+          "cn": false
+        },
+        {
+          "id": 242,
+          "cn": true
+        },
+        {
+          "id": 6095106,
+          "cn": true
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit GTR 3",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 454,
+        "height": 454
+      },
+      "apiLevel": null,
+      "zeppOSVersion": "1.0",
+      "cornerRadius": null,
+      "physicalKeys": 2,
+      "watchfacePreview": {
+        "width": 306,
+        "height": 306
+      },
+      "supportsSecondaryWidget": null,
+      "deviceSources": [
+        {
+          "id": 226,
+          "cn": true
+        },
+        {
+          "id": 227,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit GTS 3",
+      "zeppOS": true,
+      "shape": "square",
+      "shapeRaw": "方形",
+      "resolution": {
+        "width": 390,
+        "height": 450
+      },
+      "apiLevel": null,
+      "zeppOSVersion": "1.0",
+      "cornerRadius": 86,
+      "physicalKeys": 1,
+      "watchfacePreview": {
+        "width": 266,
+        "height": 307
+      },
+      "supportsSecondaryWidget": null,
+      "deviceSources": [
+        {
+          "id": 224,
+          "cn": true
+        },
+        {
+          "id": 225,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit T-Rex 2",
+      "zeppOS": true,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 454,
+        "height": 454
+      },
+      "apiLevel": "2.1",
+      "zeppOSVersion": "2.1",
+      "cornerRadius": null,
+      "physicalKeys": 4,
+      "watchfacePreview": {
+        "width": 306,
+        "height": 306
+      },
+      "supportsSecondaryWidget": false,
+      "deviceSources": [
+        {
+          "id": 418,
+          "cn": true
+        },
+        {
+          "id": 419,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit GTR 2",
+      "zeppOS": false,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 454,
+        "height": 454
+      },
+      "apiLevel": null,
+      "zeppOSVersion": null,
+      "cornerRadius": null,
+      "physicalKeys": 2,
+      "watchfacePreview": {
+        "width": 306,
+        "height": 306
+      },
+      "supportsSecondaryWidget": null,
+      "deviceSources": [
+        {
+          "id": 63,
+          "cn": false
+        },
+        {
+          "id": 64,
+          "cn": false
+        },
+        {
+          "id": 244,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit GTR 2e",
+      "zeppOS": false,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 454,
+        "height": 454
+      },
+      "apiLevel": null,
+      "zeppOSVersion": null,
+      "cornerRadius": null,
+      "physicalKeys": 2,
+      "watchfacePreview": {
+        "width": 306,
+        "height": 306
+      },
+      "supportsSecondaryWidget": null,
+      "deviceSources": [
+        {
+          "id": 206,
+          "cn": false
+        },
+        {
+          "id": 209,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Zepp E (Round)",
+      "zeppOS": false,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 416,
+        "height": 416
+      },
+      "apiLevel": null,
+      "zeppOSVersion": null,
+      "cornerRadius": null,
+      "physicalKeys": 1,
+      "watchfacePreview": {
+        "width": 280,
+        "height": 280
+      },
+      "supportsSecondaryWidget": null,
+      "deviceSources": [
+        {
+          "id": 57,
+          "cn": false
+        },
+        {
+          "id": 81,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Zepp E (Square)",
+      "zeppOS": false,
+      "shape": "square",
+      "shapeRaw": "方形",
+      "resolution": {
+        "width": 348,
+        "height": 442
+      },
+      "apiLevel": null,
+      "zeppOSVersion": null,
+      "cornerRadius": 60,
+      "physicalKeys": 1,
+      "watchfacePreview": {
+        "width": 254,
+        "height": 323
+      },
+      "supportsSecondaryWidget": null,
+      "deviceSources": [
+        {
+          "id": 61,
+          "cn": false
+        },
+        {
+          "id": 82,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit T-Rex Pro",
+      "zeppOS": false,
+      "shape": "round",
+      "shapeRaw": "圆形",
+      "resolution": {
+        "width": 360,
+        "height": 360
+      },
+      "apiLevel": null,
+      "zeppOSVersion": null,
+      "cornerRadius": null,
+      "physicalKeys": 4,
+      "watchfacePreview": {
+        "width": 220,
+        "height": 220
+      },
+      "supportsSecondaryWidget": null,
+      "deviceSources": [
+        {
+          "id": 83,
+          "cn": false
+        },
+        {
+          "id": 200,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit Pop",
+      "zeppOS": false,
+      "shape": "square",
+      "shapeRaw": "方形",
+      "resolution": {
+        "width": 302,
+        "height": 320
+      },
+      "apiLevel": null,
+      "zeppOSVersion": null,
+      "cornerRadius": 43,
+      "physicalKeys": 1,
+      "watchfacePreview": {
+        "width": 202,
+        "height": 214
+      },
+      "supportsSecondaryWidget": null,
+      "deviceSources": [
+        {
+          "id": 68,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    },
+    {
+      "name": "Amazfit GTS 2 mini",
+      "zeppOS": false,
+      "shape": "square",
+      "shapeRaw": "方形",
+      "resolution": {
+        "width": 306,
+        "height": 354
+      },
+      "apiLevel": null,
+      "zeppOSVersion": null,
+      "cornerRadius": 64,
+      "physicalKeys": 1,
+      "watchfacePreview": {
+        "width": 210,
+        "height": 242
+      },
+      "supportsSecondaryWidget": null,
+      "deviceSources": [
+        {
+          "id": 91,
+          "cn": false
+        },
+        {
+          "id": 92,
+          "cn": false
+        }
+      ],
+      "source": "raw/device-list-v3.html"
+    }
+  ]
+}

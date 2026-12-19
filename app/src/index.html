@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:;" />
+  <title>Zeus Studio</title>
+  <link rel="stylesheet" href="styles/theme.css" />
+  <link rel="stylesheet" href="styles/app.css" />
+</head>
+<body>
+  <!-- 标题栏（配合 titleBarOverlay，拖拽区） -->
+  <div class="titlebar">
+    <div class="titlebar-drag"></div>
+    <div class="titlebar-title">
+      <span class="app-mark"></span>
+      <span>Zeus Studio</span>
+      <button class="badge badge-clickable" id="envBadge" title="点击查看环境问题">检测中…</button>
+    </div>
+  </div>
+
+  <div class="shell">
+    <!-- NavigationView 侧边栏 -->
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-view="overview">
+        <span class="nav-icon">◈</span><span class="nav-label">总览</span>
+      </button>
+      <button class="nav-item" data-view="environment">
+        <span class="nav-icon">◉</span><span class="nav-label">环境管家</span>
+      </button>
+      <button class="nav-item" data-view="project">
+        <span class="nav-icon">▤</span><span class="nav-label">项目</span>
+      </button>
+      <button class="nav-item" data-view="run">
+        <span class="nav-icon">▶</span><span class="nav-label">运行与调试</span>
+      </button>
+      <button class="nav-item" data-view="device">
+        <span class="nav-icon">⌚</span><span class="nav-label">真机与模拟器</span>
+      </button>
+      <button class="nav-item" data-view="release">
+        <span class="nav-icon">📦</span><span class="nav-label">发布助手</span>
+      </button>
+      <button class="nav-item" data-view="tools">
+        <span class="nav-icon">🔧</span><span class="nav-label">工具</span>
+      </button>
+      <div class="nav-spacer"></div>
+      <!-- 主题切换（左下角） -->
+      <button class="nav-item theme-toggle" id="btnTheme" title="切换主题（浅色 / 深色 / 跟随系统）">
+        <span class="nav-icon" id="themeIcon">◐</span>
+        <span class="nav-label" id="themeLabel">跟随系统</span>
+      </button>
+      <div class="nav-footer" id="navVersion">v0.1.0</div>
+      <div class="nav-footer" style="opacity:.55;font-size:10px" title="个人开发的开源工具，非 Zepp 官方项目，与 Zepp Health 无关联">非官方工具 · 与 Zepp Health 无关联</div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="content" id="content">
+      <!-- 总览 -->
+      <section class="view active" id="view-overview">
+        <header class="page-header">
+          <h1>总览</h1>
+          <p class="subtitle">Zepp OS 开发全流程 · 从环境配置到真机实测</p>
+        </header>
+
+        <div class="card-grid" id="overviewCards">
+          <div class="card stat" id="statEnv">
+            <div class="stat-label">环境状态</div>
+            <div class="stat-value" id="envStatValue">检测中…</div>
+            <div class="stat-hint" id="envStatHint"></div>
+          </div>
+          <div class="card stat">
+            <div class="stat-label">当前项目</div>
+            <div class="stat-value" id="projStatValue">未打开</div>
+            <div class="stat-hint" id="projStatHint">打开或新建一个项目</div>
+          </div>
+          <div class="card stat">
+            <div class="stat-label">模拟器</div>
+            <div class="stat-value" id="simStatValue">未知</div>
+            <div class="stat-hint" id="simStatHint"></div>
+          </div>
+        </div>
+
+        <!-- ★ 新增：待办提示（有问题时引导用户去修） -->
+        <div class="card" id="todoCard" hidden>
+          <h2>需要处理</h2>
+          <div class="todo-list" id="todoList"></div>
+        </div>
+
+        <!-- ★ 新增：最近项目 -->
+        <div class="card" id="recentCard" hidden>
+          <div class="editor-header">
+            <h2>最近项目</h2>
+            <button class="btn small" id="btnClearRecent">清空</button>
+          </div>
+          <div class="recent-list" id="recentList"></div>
+        </div>
+
+        <div class="card">
+          <h2>快速开始</h2>
+          <div class="quick-actions">
+            <button class="btn primary" id="qaCheck">① 环境体检</button>
+            <button class="btn" id="qaNew">② 新建项目</button>
+            <button class="btn" id="qaBuild">③ 构建</button>
+            <button class="btn" id="qaPreview">④ 真机预览</button>
+          </div>
+        </div>
+
+        <!-- ★ 新增：最近构建 -->
+        <div class="card" id="recentBuildCard" hidden>
+          <h2>最近构建</h2>
+          <div class="recent-list" id="recentBuildList"></div>
+        </div>
+      </section>
+
+      <!-- 环境管家 -->
+      <section class="view" id="view-environment">
+        <header class="page-header">
+          <h1>环境管家</h1>
+          <p class="subtitle">10 项并行探测，每个问题都有对应的修复动作</p>
+          <button class="btn primary" id="btnRecheck">重新体检</button>
+        </header>
+        <div class="card">
+          <div class="env-summary" id="envSummary">尚未检测</div>
+          <div class="check-list" id="checkList"></div>
+        </div>
+      </section>
+
+      <!-- 项目 -->
+      <section class="view" id="view-project">
+        <header class="page-header">
+          <h1>项目</h1>
+          <p class="subtitle">模板复制建项目（不调 zeus create，避开其非 TTY 崩溃）</p>
+          <div class="header-actions">
+            <button class="btn" id="btnOpenProj">打开已有项目</button>
+          </div>
+        </header>
+
+        <div class="card">
+          <h2>新建项目</h2>
+          <div class="form-grid">
+            <label>项目名称
+              <input type="text" id="inpProjName" placeholder="hello-world" />
+            </label>
+            <label>API_LEVEL
+              <select id="selApiLevel">
+                <option value="1.0">1.0</option>
+                <option value="2.0">2.0</option>
+                <option value="3.0">3.0</option>
+                <option value="3.5">3.5</option>
+                <option value="4.0">4.0</option>
+              </select>
+            </label>
+            <label>模板
+              <select id="selTemplate"></select>
+            </label>
+            <label>目标设备
+              <select id="selDevice"></select>
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="btn primary" id="btnCreateProj">创建项目</button>
+            <span class="hint" id="createHint"></span>
+          </div>
+        </div>
+
+        <div class="card" id="currentProjCard" hidden>
+          <h2>当前项目</h2>
+          <div class="kv" id="currentProjInfo"></div>
+          <div class="form-actions">
+            <button class="btn primary" id="btnHealthCheck">项目体检</button>
+            <button class="btn" id="btnOpenEditor">编辑 app.json</button>
+            <span class="hint" id="healthHint"></span>
+          </div>
+        </div>
+
+        <!-- app.json 可视化编辑器 -->
+        <div class="card" id="editorCard" hidden>
+          <div class="editor-header">
+            <h2>app.json 编辑器</h2>
+            <div class="editor-actions">
+              <span class="hint" id="editorDirty">无修改</span>
+              <button class="btn small" id="btnEditorBackups">备份历史</button>
+              <button class="btn small" id="btnEditorReload">重新加载</button>
+              <button class="btn small primary" id="btnEditorSave">保存</button>
+              <button class="btn small" id="btnEditorClose">关闭</button>
+            </div>
+          </div>
+
+          <div class="editor-tabs">
+            <button class="editor-tab active" data-tab="basic">基本信息</button>
+            <button class="editor-tab" data-tab="runtime">运行时</button>
+            <button class="editor-tab" data-tab="permissions">权限</button>
+            <button class="editor-tab" data-tab="targets">目标设备</button>
+            <button class="editor-tab" data-tab="i18n">多语言</button>
+          </div>
+
+          <div class="editor-body">
+            <!-- 基本信息 -->
+            <div class="editor-pane active" data-pane="basic">
+              <div class="form-grid">
+                <label>应用名称 appName
+                  <input type="text" id="edAppName" />
+                </label>
+                <label>appId（唯一标识，发布需一致）
+                  <input type="number" id="edAppId" />
+                </label>
+                <label>应用类型 appType
+                  <select id="edAppType">
+                    <option value="app">小程序 app</option>
+                    <option value="watchface">表盘 watchface</option>
+                  </select>
+                </label>
+                <label>版本号 version.name
+                  <input type="text" id="edVersionName" placeholder="1.0.0" />
+                </label>
+                <label>版本码 version.code（需递增）
+                  <input type="number" id="edVersionCode" />
+                </label>
+                <label>图标路径 app.icon
+                  <input type="text" id="edIcon" placeholder="icon.png" />
+                </label>
+                <label>开发者 vender
+                  <input type="text" id="edVender" />
+                </label>
+                <label>描述 description
+                  <input type="text" id="edDescription" />
+                </label>
+              </div>
+              <div class="editor-note" id="edUnknownNote" hidden></div>
+              <div class="editor-note" id="edTemplateWarn" style="margin-top:8px;color:var(--status-warn)" hidden></div>
+            </div>
+
+            <!-- 运行时 -->
+            <div class="editor-pane" data-pane="runtime">
+              <div class="form-grid">
+                <label>最低 API_LEVEL（minVersion）
+                  <select id="edMinVersion">
+                    <option value="1.0">1.0</option>
+                    <option value="2.0">2.0</option>
+                    <option value="3.0">3.0</option>
+                    <option value="3.5">3.5</option>
+                    <option value="4.0">4.0</option>
+                  </select>
+                </label>
+                <label>兼容版本 compatible
+                  <input type="text" id="edCompatible" placeholder="3.0" />
+                </label>
+                <label>目标版本 target
+                  <input type="text" id="edTargetVersion" placeholder="3.0" />
+                </label>
+                <label>加载器类型 runtime.type
+                  <select id="edRuntimeType">
+                    <option value="">（未设置）</option>
+                    <option value="0">0 · QuickJS .js</option>
+                    <option value="1">1 · C 解释器 .c</option>
+                    <option value="2">2 · QuickJS 字节码 .bin</option>
+                  </select>
+                </label>
+                <label>默认语言 defaultLanguage
+                  <input type="text" id="edDefaultLanguage" placeholder="en-US" />
+                </label>
+                <label>调试模式 debug
+                  <select id="edDebug">
+                    <option value="">（未设置）</option>
+                    <option value="true">开启</option>
+                    <option value="false">关闭</option>
+                  </select>
+                </label>
+              </div>
+              <div class="editor-note">
+                提示：<code>minVersion</code> 必须 ≤ 目标设备的 API_LEVEL，否则真机预览时 <code>-t</code> 匹配不到设备。
+              </div>
+            </div>
+
+            <!-- 权限 -->
+            <div class="editor-pane" data-pane="permissions">
+              <div class="perm-add-row">
+                <select id="edPermSelect">
+                  <option value="">选择权限码…</option>
+                </select>
+                <button class="btn small" id="btnAddPerm">添加</button>
+                <input type="text" id="edPermCustom" placeholder="或手填权限码" />
+                <button class="btn small" id="btnAddPermCustom">添加自定义</button>
+              </div>
+              <div class="perm-list" id="edPermList"></div>
+            </div>
+
+            <!-- 目标设备 -->
+            <div class="editor-pane" data-pane="targets">
+              <div class="targets-list" id="edTargetsList"></div>
+              <div class="editor-note">
+                <strong>shape 风格</strong>（<code>st: r/s/b</code>）：构建时用 <code>-t "设备显示名"</code> 匹配。<br>
+                <strong>deviceSource 风格</strong>（v2）：构建时用 <code>-t "target 键名"</code>。
+              </div>
+            </div>
+
+            <!-- 多语言 -->
+            <div class="editor-pane" data-pane="i18n">
+              <div class="i18n-list" id="edI18nList"></div>
+              <div class="perm-add-row">
+                <input type="text" id="edI18nLang" placeholder="语言代码（如 zh-CN）" />
+                <input type="text" id="edI18nName" placeholder="应用名称" />
+                <button class="btn small" id="btnAddI18n">添加语言</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="editor-footer" id="editorFooter" hidden>
+            <div class="editor-validation" id="editorValidation"></div>
+          </div>
+        </div>
+
+        <!-- 备份历史 -->
+        <div class="card" id="backupCard" hidden>
+          <div class="editor-header">
+            <h2>备份历史</h2>
+            <button class="btn small" id="btnBackupClose">关闭</button>
+          </div>
+          <div class="backup-list" id="backupList"></div>
+        </div>
+
+        <div class="card" id="healthCard" hidden>
+          <h2>体检结果</h2>
+          <div class="env-summary" id="healthSummary"></div>
+          <div class="check-list" id="healthList"></div>
+          <div id="healthFindings"></div>
+        </div>
+      </section>
+
+      <!-- 运行与调试 -->
+      <section class="view" id="view-run">
+        <header class="page-header">
+          <h1>运行与调试</h1>
+          <p class="subtitle">构建 · 模拟器开发 · 真机预览</p>
+        </header>
+
+        <div class="card">
+          <h2>构建</h2>
+          <div class="form-grid">
+            <label>构建目标
+              <select id="selBuildTarget">
+                <option value="">（全部 target）</option>
+              </select>
+            </label>
+            <label>目标设备（可选，v3 需设备显示名）
+              <select id="selBuildDevice">
+                <option value="">（不指定）</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="btn primary" id="btnBuild">开始构建</button>
+            <span class="hint" id="buildTargetHint"></span>
+          </div>
+          <div class="build-result" id="buildResult"></div>
+          <div id="buildDiagnosis"></div>
+        </div>
+
+        <div class="card">
+          <h2>模拟器开发</h2>
+          <div class="form-grid">
+            <label>dev 目标设备（必填）
+              <select id="selDevTarget">
+                <option value="">（请选择设备显示名）</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="btn" id="btnDevStart">启动 dev</button>
+            <button class="btn" id="btnDevStop">停止 dev</button>
+            <span class="hint">需模拟器已运行；目标设备会作为 <code>-t</code> 传入，避免 zeus 等待交互输入</span>
+          </div>
+        </div>
+
+        <!-- 模拟器直推（实验性） -->
+        <div class="card">
+          <div class="editor-header">
+            <h2>直推到模拟器</h2>
+            <span class="exp-badge" title="非公开协议，官方改版可能失效；失败会自动降级到 zeus install">实验性</span>
+          </div>
+          <div class="hint" style="margin-bottom:12px">
+            跳过 <code>zeus dev</code> 的重建流程，直接把构建产物通过 7650 端口推给模拟器。<br>
+            适合「改完代码 → 构建 → 立刻看效果」的快速循环。
+          </div>
+          <div class="form-grid">
+            <label>构建产物
+              <select id="selPushArtifact">
+                <option value="">（使用最新的 .zab）</option>
+              </select>
+            </label>
+            <label>目标设备提示（可选）
+              <input type="text" id="inpPushTarget" placeholder="多设备包时用于选择" />
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="btn" id="btnSimProbe">检测连接</button>
+            <button class="btn primary" id="btnSimPush">直推</button>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="chkPushFallback" checked />
+              <span>失败时自动降级 zeus install</span>
+            </label>
+          </div>
+          <div class="simpush-result" id="simpushResult" hidden></div>
+
+          <!-- 正式安装（修复"直推不安装"问题） -->
+          <div class="simshot-section">
+            <div class="simshot-header">
+              <span class="simshot-title">正式安装到模拟器</span>
+              <button class="btn small" id="btnScanZab">扫描设备</button>
+            </div>
+            <div class="hint" style="margin-bottom:10px">
+              直推只是预览，不会真正安装。这里用 <code>zeus install</code> 正式安装，
+              软件会自动把设备名映射成安装包需要的参数。
+            </div>
+            <div class="form-grid">
+              <label>目标设备
+                <select id="selInstallDevice">
+                  <option value="">（点「扫描设备」加载）</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button class="btn primary" id="btnInstallToSim">安装到模拟器</button>
+            </div>
+            <div id="installResult" hidden></div>
+          </div>
+
+          <!-- 模拟器截图（修复"看不到渲染结果"） -->
+          <div class="simshot-section">
+            <div class="simshot-header">
+              <span class="simshot-title">模拟器画面</span>
+              <button class="btn small" id="btnSimShot">截图</button>
+            </div>
+            <div class="simshot-preview" id="simshotPreview">
+              <div class="simshot-empty">点「截图」查看模拟器当前画面</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>真机预览</h2>
+          <div class="form-grid">
+            <label>本机 LAN IP
+              <input type="text" id="inpHost" placeholder="192.168.x.x" />
+            </label>
+            <label>设备显示名
+              <input type="text" id="inpDevName" placeholder="Amazfit Balance" />
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="btn primary" id="btnPreview">生成二维码</button>
+            <button class="btn" id="btnPreviewStop">停止预览</button>
+          </div>
+          <div class="qr-area" id="qrArea" hidden>
+            <canvas id="qrCanvas" width="320" height="320"></canvas>
+            <div class="qr-info" id="qrInfo"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>日志</h2>
+          <div class="log-toolbar">
+            <div class="log-filters">
+              <button class="chip active" data-log-source="">全部</button>
+              <button class="chip" data-log-source="HOST">HOST</button>
+              <button class="chip" data-log-source="DEV">DEV</button>
+              <button class="chip" data-log-source="SET">SET</button>
+              <button class="chip" data-log-source="SIDE">SIDE</button>
+            </div>
+            <div class="log-filters">
+              <button class="chip active" data-log-level="">全部级别</button>
+              <button class="chip" data-log-level="error">错误</button>
+              <button class="chip" data-log-level="warn">警告</button>
+              <button class="chip" data-log-level="info">信息</button>
+            </div>
+            <label class="checkbox-inline" title="模拟器底层 QEMU/Slirp 日志容易刷屏，默认隐藏">
+              <input type="checkbox" id="chkShowSimulatorNoise" />
+              <span>显示模拟器底层噪声</span>
+            </label>
+            <input type="text" id="inpLogSearch" placeholder="搜索日志…" class="log-search" />
+            <button class="btn small" id="btnExportLog">导出</button>
+            <button class="btn small" id="btnClearLog">清空</button>
+            <span class="hint" id="logCount">0 行</span>
+          </div>
+          <div class="log-panel" id="logPanel"></div>
+        </div>
+      </section>
+
+      <!-- 真机与模拟器 -->
+      <section class="view" id="view-device">
+        <header class="page-header">
+          <h1>真机与模拟器</h1>
+          <p class="subtitle">设备表 · 模拟器管理 · Bridge 连接</p>
+        </header>
+        <div class="card">
+          <h2>模拟器</h2>
+          <div class="kv" id="simInfo"></div>
+          <div class="form-actions">
+            <button class="btn primary" id="btnSimLaunch">启动模拟器</button>
+            <button class="btn" id="btnSimRefresh">刷新状态</button>
+          </div>
+        </div>
+
+        <!-- Bridge 连接 -->
+        <div class="card">
+          <div class="editor-header">
+            <h2>Bridge 连接</h2>
+            <span class="badge" id="bridgeState">未启动</span>
+          </div>
+          <div class="hint" style="margin-bottom:12px">
+            通过 Bridge 可对在线手表执行安装、卸载、截图。需 Zepp App 已开启
+            「开发者模式 → Bridge」。
+          </div>
+          <div id="bridgePrereq" class="editor-note" hidden></div>
+          <div class="form-actions">
+            <button class="btn primary" id="btnBridgeStart">启动 Bridge</button>
+            <button class="btn" id="btnBridgeConnect">连接设备</button>
+            <button class="btn" id="btnBridgeScreenshot">截图</button>
+            <button class="btn" id="btnBridgeStop">关闭</button>
+          </div>
+          <div class="form-grid" style="margin-top:12px">
+            <label>安装目标（可选）
+              <input type="text" id="inpBridgeTarget" placeholder="设备显示名，留空则用默认" />
+            </label>
+            <label>卸载 appId（可选）
+              <input type="text" id="inpBridgeUninstall" placeholder="留空则卸载当前项目" />
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="btn" id="btnBridgeInstall">通过 Bridge 安装</button>
+            <button class="btn" id="btnBridgeUninstall">卸载</button>
+          </div>
+          <div class="bridge-console" id="bridgeConsole"></div>
+        </div>
+
+        <div class="card">
+          <h2>设备表</h2>
+          <input type="text" id="inpDevFilter" placeholder="筛选设备…" class="wide" />
+          <div class="device-list" id="deviceList"></div>
+        </div>
+      </section>
+
+      <!-- 发布助手-->
+      <section class="view" id="view-release">
+        <header class="page-header">
+          <h1>发布助手</h1>
+          <p class="subtitle">产物检查 · 提审材料 · 清单核对</p>
+        </header>
+
+        <div class="card">
+          <div class="editor-header">
+            <h2>构建产物检查</h2>
+            <button class="btn small" id="btnReleaseInspect">检查产物</button>
+          </div>
+          <div id="releaseInspectResult"></div>
+        </div>
+
+        <div class="card">
+          <h2>提审材料规格</h2>
+          <div class="form-grid">
+            <label>应用 icon 路径（240×240 PNG）
+              <input type="text" id="inpIconPath" placeholder="选择或输入路径" />
+            </label>
+            <label>应用截图路径（360×360 PNG；每行一张）
+              <textarea id="inpScreenshotPath" rows="3" placeholder="每行一个 PNG 路径，至少 3 张"></textarea>
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="btn" id="btnCheckIcon">检查 icon</button>
+            <button class="btn" id="btnCheckScreenshot">检查截图</button>
+            <button class="btn" id="btnComposeScreenshot">合成截图（360×360）</button>
+          </div>
+          <div id="materialResult"></div>
+        </div>
+
+        <div class="card">
+          <h2>提审信息</h2>
+          <div class="form-grid">
+            <label>上架地区（逗号分隔）
+              <input type="text" id="inpReleaseRegions" placeholder="中国大陆, 海外" />
+            </label>
+            <label>服务类别
+              <select id="selServiceCategory">
+                <option value="">（请选择）</option>
+                <option value="普通">普通</option>
+                <option value="医疗">医疗（需资质）</option>
+                <option value="保险">保险（需资质）</option>
+                <option value="商品销售">商品销售（需资质）</option>
+                <option value="食品药品医疗器械">食品药品医疗器械（需资质）</option>
+              </select>
+            </label>
+            <label>应用分类
+              <input type="text" id="inpReleaseCategory" placeholder="工具 / 健康 / 运动 / 表盘" />
+            </label>
+            <label>是否集成第三方 SDK
+              <select id="selReleaseHasSdk">
+                <option value="">（请选择）</option>
+                <option value="false">不含 SDK</option>
+                <option value="true">含 SDK</option>
+              </select>
+            </label>
+            <label>SDK 清单（逗号分隔，含 SDK 时填写）
+              <input type="text" id="inpReleaseSdks" placeholder="例如：某推送 SDK" />
+            </label>
+            <label>资质附件路径（逗号分隔，特殊服务类别用）
+              <input type="text" id="inpReleaseQualifications" placeholder="可选" />
+            </label>
+          </div>
+          <label style="display:block;margin-top:12px">隐私声明
+            <textarea id="inpPrivacyStatement" rows="4" placeholder="说明收集的数据、用途、存储/共享方式、用户权利与联系方式"></textarea>
+          </label>
+        </div>
+
+        <div class="card">
+          <div class="editor-header">
+            <h2>提审清单</h2>
+            <button class="btn small" id="btnBuildChecklist">生成清单</button>
+            <button class="btn small primary" id="btnExportChecklist">导出 Markdown</button>
+          </div>
+          <div id="checklistResult"></div>
+        </div>
+      </section>
+
+      <!-- 工具（快照 / 崩溃归档） -->
+      <section class="view" id="view-tools">
+        <header class="page-header">
+          <h1>工具</h1>
+          <p class="subtitle">环境快照 · 崩溃归档</p>
+        </header>
+
+        <div class="card">
+          <h2>环境快照</h2>
+          <div class="hint" style="margin-bottom:12px">
+            导出一份环境报告（含工具版本、检查结果、npm 配置），用于团队复现或提交 issue。
+            敏感信息会自动脱敏。
+          </div>
+          <div class="form-actions">
+            <button class="btn" id="btnSnapshotPreview">预览</button>
+            <button class="btn primary" id="btnSnapshotExport">导出 JSON</button>
+          </div>
+          <div id="snapshotResult"></div>
+        </div>
+
+        <div class="card">
+          <h2>崩溃现场归档</h2>
+          <div class="hint" style="margin-bottom:12px">
+            把错误信息、日志、项目配置、环境状态打包成 zip，便于排查或提交反馈。
+          </div>
+          <div class="form-actions">
+            <button class="btn" id="btnCrashCollect">收集现场</button>
+            <button class="btn primary" id="btnCrashExport">导出 zip</button>
+            <button class="btn" id="btnCrashList">历史记录</button>
+          </div>
+          <div id="crashResult"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 修复动作对话框 -->
+  <div class="modal-overlay" id="fixModal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="fixTitle">修复</h2>
+        <button class="modal-close" id="fixClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc" id="fixDesc"></p>
+
+        <div class="fix-warning" id="fixWarning" hidden></div>
+
+        <!-- 可执行步骤预览 -->
+        <div class="fix-steps" id="fixSteps" hidden>
+          <div class="fix-steps-title">将执行以下命令：</div>
+          <div id="fixStepsList"></div>
+        </div>
+
+        <!-- 备选命令（可复制） -->
+        <div class="fix-alternatives" id="fixAlternatives" hidden>
+          <div class="fix-steps-title">或手动执行：</div>
+          <div id="fixAltList"></div>
+        </div>
+
+        <!-- 引导流程 -->
+        <div class="fix-guide" id="fixGuide" hidden>
+          <ol id="fixGuideList"></ol>
+        </div>
+
+        <!-- 进度 -->
+        <div class="fix-progress" id="fixProgress" hidden>
+          <div class="progress-bar"><div class="progress-fill" id="fixProgressFill"></div></div>
+          <div class="progress-text" id="fixProgressText"></div>
+        </div>
+
+        <!-- 结果 -->
+        <div class="fix-result" id="fixResult" hidden></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="fixCancel">取消</button>
+        <button class="btn primary" id="fixRun">开始修复</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 登录对话框 -->
+  <div class="modal-overlay" id="loginModal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h2>登录 Zepp 账号</h2>
+        <button class="modal-close" id="loginClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="login-step" id="loginStep1">
+          <div class="login-step-title">① 打开登录页面</div>
+          <p class="modal-desc">点击下方按钮启动登录流程，应用会生成一个登录链接。</p>
+          <button class="btn primary" id="btnLoginStart">开始登录</button>
+        </div>
+
+        <div class="login-step" id="loginStep2" hidden>
+          <div class="login-step-title">② 在浏览器中完成登录</div>
+          <p class="modal-desc">复制下面这个链接到浏览器打开，用你的 Zepp 账号登录：</p>
+          <div class="login-url-box">
+            <code id="loginUrlText"></code>
+            <button class="btn small" id="btnCopyLoginUrl">复制</button>
+            <button class="btn small" id="btnOpenLoginUrl">打开浏览器</button>
+          </div>
+          <p class="modal-desc" style="margin-top:14px">
+            登录完成后浏览器会跳转到一个 <code>localhost</code> 链接（可能显示无法访问，这是正常的）。
+            <strong>复制那个完整链接</strong>，粘贴到下面：
+          </p>
+          <textarea id="loginCallbackInput" rows="3" placeholder="粘贴回调链接（含 apptoken 和 cname）" autocomplete="off" spellcheck="false"></textarea>
+          <p class="modal-desc" style="font-size:12px;opacity:.75;margin-top:6px">
+            回调链接含登录凭据，仅在本次登录时使用；提交成功或关闭对话框后会自动清空。
+          </p>
+          <button class="btn primary" id="btnSubmitCallback">提交登录</button>
+        </div>
+
+        <div class="login-step" id="loginStep3" hidden>
+          <div class="login-result" id="loginResult"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="loginCancel">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
