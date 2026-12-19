@@ -1,0 +1,108 @@
+{
+  "name": "zeus-studio",
+  "version": "0.1.0",
+  "description": "Zepp OS 开发工具链的图形化编排层 —— 从环境配置到真机实测的全流程桌面工具",
+  "main": "electron/main.js",
+  "author": "Zeus Studio Contributors (unofficial, not affiliated with Zepp Health)",
+  "license": "MIT",
+  "private": false,
+  "keywords": [
+    "zepp-os",
+    "zeppos",
+    "amazfit",
+    "smartwatch",
+    "electron",
+    "ide",
+    "developer-tools",
+    "zeus-cli"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xuan376/zeus-studio.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xuan376/zeus-studio/issues"
+  },
+  "homepage": "https://github.com/xuan376/zeus-studio#readme",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "start:dev": "electron . --dev",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win nsis",
+    "dist:portable": "electron-builder --win portable",
+    "dist:all": "electron-builder --win nsis portable"
+  },
+  "dependencies": {
+    "jszip": "^3.10.1",
+    "koffi": "^3.5.0",
+    "node-pty": "^1.1.0",
+    "qrcode": "^1.5.4",
+    "socket.io-client": "^4.8.1"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.zeus.studio",
+    "productName": "Zeus Studio",
+    "copyright": "Copyright © 2026 Zeus Studio Contributors (unofficial, not affiliated with Zepp Health)",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "assets/icon.png",
+      "package.json",
+      "!**/*.map",
+      "!**/node_modules/**/{test,__tests__,tests,powered-test,example,examples}/**",
+      "!**/node_modules/**/*.d.ts",
+      "!**/node_modules/**/{.bin,doc,docs}/**"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "**/node_modules/koffi/**",
+      "**/node_modules/node-pty/**",
+      "**/node_modules/@koromix/**"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Zeus Studio",
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.${ext}"
+    }
+  }
+}

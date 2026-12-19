@@ -1,0 +1,1038 @@
+{
+  "rulesVersion": "1.0.0",
+  "spec": {
+    "appJson": "Zepp OS app.json v3+（https://docs.zepp.com/zh-cn/docs/reference/app-json/，2026-12-15 抓取）",
+    "appJsonV2": "https://docs.zepp.com/zh-cn/docs/v2/reference/app-json/",
+    "deviceList": "https://docs.zepp.com/zh-cn/docs/reference/related-resources/device-list/",
+    "screenAdaption": "https://docs.zepp.com/zh-cn/docs/guides/framework/device/screen-adaption/",
+    "languageList": "https://docs.zepp.com/zh-cn/docs/reference/related-resources/language-list/",
+    "appService": "https://docs.zepp.com/zh-cn/docs/guides/framework/device/app-service/",
+    "systemEvent": "https://docs.zepp.com/zh-cn/docs/guides/framework/device/system-event/",
+    "permission": "https://docs.zepp.com/zh-cn/docs/guides/framework/device/permission/",
+    "compatibility": "https://docs.zepp.com/zh-cn/docs/guides/framework/device/compatibility/",
+    "zeusSource": "基于 zeus-cli 1.10.3 源码整理"
+  },
+  "severityOrder": [
+    "error",
+    "warn",
+    "info"
+  ],
+  "engine": {
+    "description": "本文件是数据驱动的规则集：validate.js 只实现少量通用检查原语（required / type）和命名 handler，规则的全部参数、中文文案、修复建议、严重级别都来自本 JSON。",
+    "checkKinds": {
+      "required": "按 fields 列表检查必填（支持 targets.* 通配）；allowEmpty 中的字段允许空字符串",
+      "type": "按 fields 列表检查 JSON 类型（支持通配）",
+      "custom": "调用 handler 字段指定的语义检查器，params 平铺在 check 中"
+    },
+    "severities": {
+      "error": "阻断：官方文档/模板/源码可确证会导致构建失败、运行时不可用或提审被拒",
+      "warn": "警告：很可能出问题或体验受损，但存在合理例外；不阻断",
+      "info": "提示：官方示例/模板也可能出现，供 GUI 提示或迁移参考"
+    }
+  },
+  "rules": [
+    {
+      "rulesId": "R001",
+      "title": "必填字段缺失",
+      "severity": "error",
+      "category": "structure",
+      "appliesTo": "all",
+      "description": "按官方 app.json v3 配置项表检查根级必填项（configVersion/app/runtime/permissions/targets/i18n/defaultLanguage）、app 与 runtime.apiVersion 下必填项，以及每个 target 的 module/platforms。defaultLanguage 由 R010 单独检查，appType 与 module 的关系由 R004 单独检查，避免重复报错。",
+      "check": {
+        "kind": "required",
+        "allowEmpty": [
+          "app.description"
+        ],
+        "fields": [
+          {
+            "path": "configVersion",
+            "label": "configVersion"
+          },
+          {
+            "path": "app",
+            "label": "app"
+          },
+          {
+            "path": "app.appId",
+            "label": "app.appId"
+          },
+          {
+            "path": "app.appName",
+            "label": "app.appName"
+          },
+          {
+            "path": "app.appType",
+            "label": "app.appType"
+          },
+          {
+            "path": "app.version",
+            "label": "app.version"
+          },
+          {
+            "path": "app.version.code",
+            "label": "app.version.code"
+          },
+          {
+            "path": "app.version.name",
+            "label": "app.version.name"
+          },
+          {
+            "path": "app.vender",
+            "label": "app.vender"
+          },
+          {
+            "path": "app.description",
+            "label": "app.description"
+          },
+          {
+            "path": "runtime",
+            "label": "runtime"
+          },
+          {
+            "path": "runtime.apiVersion",
+            "label": "runtime.apiVersion"
+          },
+          {
+            "path": "runtime.apiVersion.minVersion",
+            "label": "runtime.apiVersion.minVersion"
+          },
+          {
+            "path": "permissions",
+            "label": "permissions"
+          },
+          {
+            "path": "targets",
+            "label": "targets"
+          },
+          {
+            "path": "i18n",
+            "label": "i18n"
+          },
+          {
+            "path": "targets.*.module",
+            "label": "targets.<target>.module"
+          },
+          {
+            "path": "targets.*.platforms",
+            "label": "targets.<target>.platforms"
+          }
+        ]
+      },
+      "message": "缺少必填字段 {field}",
+      "fix": "补齐 {field}；字段类型、取值范围与默认值见 Zepp OS 官方 app.json 文档。",
+      "specRef": "app.json 配置项表（configVersion/app/runtime/permissions/targets/i18n/defaultLanguage 均标「必填」）"
+    },
+    {
+      "rulesId": "R002",
+      "title": "configVersion 非法",
+      "severity": "error",
+      "category": "structure",
+      "appliesTo": "all",
+      "description": "configVersion 必须是字符串 v2 或 v3。v1 已废弃（v3 文档：「v1 已经废弃」）；大写 V3 在 zeus build 内部会被 toLower 兼容（依据源码 build.js:493），但文档要求小写 v+数字，因此大写报 warn；其余取值报 error。",
+      "check": {
+        "kind": "custom",
+        "handler": "configVersion",
+        "allowed": [
+          "v2",
+          "v3"
+        ],
+        "deprecated": {
+          "v1": "v1 已废弃，v1.0 文档独立维护"
+        },
+        "caseInsensitiveAllowed": true
+      },
+      "messages": {
+        "invalid": "configVersion 取值非法：{value}（只接受 \"v2\" 或 \"v3\"；v1 已废弃）",
+        "missing": "缺少 configVersion（官方必填；只接受 \"v2\" 或 \"v3\"，本项目无法判定按 v2 还是 v3 规则校验）",
+        "deprecated": "configVersion 为 \"v1\"：v1 已废弃，v1.0 使用独立文档体系，本规则集按 v2/v3 校验",
+        "uppercase": "configVersion 使用了 \"{value}\"：文档要求小写 \"v\"+数字（zeus build 内部 toLower 会兼容大写，依据源码推断）",
+        "nonString": "configVersion 类型错误：{value}（应为字符串 \"v2\" / \"v3\"）"
+      },
+      "severityByKey": {
+        "deprecated": "warn",
+        "uppercase": "warn"
+      },
+      "message": "configVersion 取值非法：{value}",
+      "fix": "改为 \"v3\"（当前推荐，支持 st/sr 屏幕适配与 app-service/app-event）或 \"v2\"（兼容旧项目与旧模板）。",
+      "specRef": "app.json#configVersion；v2 文档 configVersion；zeus build.js:493"
+    },
+    {
+      "rulesId": "R003",
+      "title": "appId 非法或为 0",
+      "severity": "error",
+      "category": "structure",
+      "appliesTo": "all",
+      "description": "app.appId 必须为大于 0 的安全整数（文档类型 number，小程序唯一标识；官方模板/示例用 20001、1000089、1000006 等；zeus create 会随机生成 20000~30000 的 appId）。官方 simulator.js 在解析 device.zip/app.json 时显式校验 `typeof appId !== 'number' || !Number.isSafeInteger(appId) || appId <= 0` 并抛错，因此 0、负数、小数、字符串都会导致安装/预览失败。",
+      "check": {
+        "kind": "custom",
+        "handler": "appId",
+        "min": 1,
+        "max": 9007199254740991
+      },
+      "messages": {
+        "zero": "app.appId 为 0：0 不是有效的小程序 id（通常只是未分配占位），构建/安装/提审会失败",
+        "invalid": "app.appId 非法：{value}（必须是大于 0 的安全整数）"
+      },
+      "message": "app.appId 非法：{value}",
+      "fix": "填入 Zepp 控制台分配的真实 appId；本地临时调试可参考官方模板用 20001 等正整数占位（最终提审必须与包内 appId 一致）。",
+      "specRef": "app.json#app.appId（number，必填，v2+）；zeus create local-app.js:81（随机 appId）；app-utils/dist/simulator.js:169-172（显式校验 appId 为正安全整数，否则 invalid appId in device.zip/app.json）"
+    },
+    {
+      "rulesId": "R004",
+      "title": "appType 与 module 矛盾",
+      "severity": "error",
+      "category": "semantics",
+      "appliesTo": "all",
+      "description": "app.appType 仅支持 app / watchface。appType=app 时每个 target 的 module 必须有 page 或 shortcut（两者至少其一，互斥由 R015 检查），不应出现 watchface 模块；appType=watchface 时每个 target 必须有 watchface 模块，不应出现 page/shortcut。",
+      "check": {
+        "kind": "custom",
+        "handler": "appTypeModule",
+        "mode": "contradiction",
+        "validAppTypes": [
+          "app",
+          "watchface"
+        ]
+      },
+      "messages": {
+        "invalidAppType": "app.appType 非法：{value}（只支持 app 小程序 / watchface 表盘）",
+        "appNoEntry": "appType=app，但 target \"{target}\" 的 module 既没有 page 也没有 shortcut（app 至少需要 page 或 shortcut 之一）",
+        "appHasWatchface": "appType=app，但 target \"{target}\" 的 module 配置了 watchface（表盘应使用 appType=watchface）",
+        "watchfaceNoModule": "appType=watchface，但 target \"{target}\" 的 module 缺少 watchface（表盘必填）",
+        "watchfaceHasPage": "appType=watchface，但 target \"{target}\" 的 module 配置了 {modules}（表盘包通常不包含页面/快捷跳转模块）"
+      },
+      "severityByKey": {
+        "appHasWatchface": "warn",
+        "watchfaceHasPage": "warn"
+      },
+      "message": "appType 与 module 配置矛盾",
+      "fix": "app 类型：module 配 page（入口页）或 shortcut（跳转小程序），不要配 watchface；watchface 类型：module 配 watchface.path，不要配 page/shortcut。",
+      "specRef": "app.json#module（page 当 appType 为 app 时必填；watchface 当 appType 为 watchface 时必填）；watchface/app-json"
+    },
+    {
+      "rulesId": "R005",
+      "title": "targets 键名与 assets 目录不一致",
+      "severity": "error",
+      "category": "project",
+      "appliesTo": "all",
+      "description": "官方硬约束：targets 对象的键名就是 /assets 目录下子目录的名称，需要保持一致。v2：assets/<target> 精确同名；v3（屏幕适配）：assets/<target>.<qualifier>，qualifier 为 st（r/s/b）或 sr-st（w432-s / w390-s），且每个 platform 的屏幕限定符都必须有对应资源目录。不对应任何 target 的多余 assets 子目录报 warn。",
+      "check": {
+        "kind": "custom",
+        "handler": "assetsTargets",
+        "assetsDir": "assets",
+        "v2Exact": true,
+        "v3RequireQualifierPerPlatform": true
+      },
+      "messages": {
+        "noAssetsDir": "缺少 assets 目录：项目根目录下不存在 assets/（targets 键名必须与 assets 子目录对应）",
+        "missingV2": "targets 键 \"{target}\" 在 assets/ 下没有同名子目录 assets/{target}（v2 硬性要求 targets 键名 = assets 子目录名）",
+        "missingV3": "targets 键 \"{target}\" 在 assets/ 下没有匹配的资源目录（v3 要求 assets/{target}.<qualifier>，如 assets/{target}.r / assets/{target}.s；可用目录：{available}）",
+        "missingQualifier": "target \"{target}\" 的 platform（{qualifier}）缺少对应资源目录 assets/{target}.{qualifier}（screen-adaption 规范：每种屏幕特性对应独立资源目录）",
+        "extra": "assets/{dir} 不对应任何 targets 键名（多余/拼写错误的资源目录；可能是残留或漏配 target）",
+        "assetsNotDir": "assets 不是目录，无法承载 targets 资源子目录"
+      },
+      "severityByKey": {
+        "extra": "warn"
+      },
+      "message": "targets 键名与 assets 目录不一致",
+      "fix": "让 assets 子目录名与 targets 键名严格对应：v2 用 assets/<target>；v3 用 assets/<target>.r / .s / .b 或 assets/<target>.w432-s。若只想改键名，同时重命名 assets 子目录（zeus create 生成的名字形如 416x416-amazfit-gtr-mini）。",
+      "specRef": "app.json#targets 警告；目录结构；屏幕适配规范（资源文件目录规范）；local-app.js:126-130（官方创建时同步生成 assets/<pkgName>）"
+    },
+    {
+      "rulesId": "R006",
+      "title": "deviceSource 不在设备表 / platform 无法定位",
+      "severity": "error",
+      "category": "compatibility",
+      "appliesTo": "all",
+      "description": "platforms[] 的 deviceSource 必须是官方设备表（devices.json）中存在的整数 deviceSource。v2 每个 platform 必填 deviceSource；v3 可选，但此时必须提供 st（否则无法确定屏幕特性）。deviceSource 指向非 Zepp OS 设备时报 warn（不能运行 Zepp OS 小程序/表盘；依据官方设备表「非 Zepp OS 的设备」分类推断）。",
+      "check": {
+        "kind": "custom",
+        "handler": "platforms",
+        "mode": "source",
+        "v2RequiresDeviceSource": true,
+        "v3RequiresStOrDeviceSource": true
+      },
+      "messages": {
+        "notObject": "target \"{target}\" 的 platforms[{index}] 不是对象：{value}（应为 {deviceSource:/st/sr} 对象）",
+        "notInteger": "platforms[{index}] 的 deviceSource 非法：{value}（必须是整数 deviceSource，如 229；不能是字符串或小数）",
+        "unknown": "deviceSource {value} 不在官方设备表（devices.json 共 {deviceCount} 款设备 / {sourceCount} 个 deviceSource）；模拟器/真机不会识别该平台",
+        "v2Required": "configVersion=v2 要求每个 platform 配置 deviceSource（v3 起 deviceSource 改为可选，新增 st/sr）",
+        "noLocator": "target \"{target}\" 的 platforms[{index}] 既没有 deviceSource 也没有 st，无法确定目标设备/屏幕类型",
+        "nonZepp": "deviceSource {value} 属于非 Zepp OS 设备（{name}），不能运行 Zepp OS 小程序/表盘"
+      },
+      "severityByKey": {
+        "nonZepp": "warn"
+      },
+      "message": "deviceSource 不在设备表或平台无法定位",
+      "fix": "从官方设备表选取 deviceSource（devices.json 或 device-list 页面）；v3 推荐同时配置 st/sr 做屏幕适配；不要使用文档「非 Zepp OS 的设备」表里的编号。",
+      "specRef": "app.json#platforms（deviceSource 必填，v3 为否）；device-list；v2 app.json#platforms（deviceSource 必填）"
+    },
+    {
+      "rulesId": "R007",
+      "title": "designWidth 缺失或非正",
+      "severity": "error",
+      "category": "semantics",
+      "appliesTo": "all",
+      "description": "designWidth 是 px() 的缩放基准。v2：targets.<t>.designWidth 必填，缺失即 error。v3：app.json 文档仍标必填，但屏幕适配文档说明缺省基准（圆屏 480 / 方屏 390 / 带状 194），且官方 os3.0/os4.0 模板改用 platforms[].dw（app.json 字段表未列 dw，依据官方模板+源码推断）——因此 v3 缺失时：若所有 platform 都配置了正数 dw 报 info，否则报 warn。非正数/非数字一律 error；platforms[].dw 非正数也 error。",
+      "check": {
+        "kind": "custom",
+        "handler": "designWidth",
+        "mode": "required",
+        "v2Required": true,
+        "defaultByShape": {
+          "r": 480,
+          "s": 390,
+          "b": 194
+        }
+      },
+      "messages": {
+        "v2Missing": "target \"{target}\" 缺少 designWidth（v2 必填；px() 的缩放基准，应等于设计稿宽度）",
+        "v3MissingNoDw": "target \"{target}\" 未配置 designWidth，且 platforms 均未配置 dw；按屏幕适配文档将使用缺省基准（圆屏 480 / 方屏 390 / 带状 194）",
+        "v3MissingHasDw": "target \"{target}\" 未配置 target 级 designWidth，使用 platforms[].dw（官方 3.0+/4.0 模板做法；app.json 文档未列出 dw，依据官方模板与源码推断）",
+        "nonPositive": "target \"{target}\" 的 designWidth 非法：{value}（必须为正数，如 480 / 390）",
+        "dwNonPositive": "target \"{target}\" 的 platforms[{index}].dw 非法：{value}（必须为正数，如 480 / 390）",
+        "notNumber": "target \"{target}\" 的 designWidth 类型错误：{value}（应为 number）"
+      },
+      "severityByKey": {
+        "v3MissingNoDw": "warn",
+        "v3MissingHasDw": "info"
+      },
+      "message": "designWidth 缺失或非正",
+      "fix": "v2：每个 target 配置 designWidth = 目标屏幕实际宽度（如 GTR 4 用 466、GTS 4 用 390）。v3：可保留 target 级 designWidth，或按官方模板为每个 platform 配 dw（如 {\"st\":\"r\",\"dw\":480}）。",
+      "specRef": "app.json#designWidth（必填）；屏幕适配规范（「如果没有配置 designWidth，圆屏默认 480，方屏 390，带状 194」）；官方模板 os3.0/os4.0 platforms[].dw；local-app.js:130"
+    },
+    {
+      "rulesId": "R008",
+      "title": "minVersion 高于目标设备 API_LEVEL",
+      "severity": "error",
+      "category": "compatibility",
+      "appliesTo": "all",
+      "description": "API_LEVEL 是 JS API 兼容性保证（兼容性文档：minVersion 表示可运行在 API_LEVEL >= minVersion 的固件上）。显式 deviceSource 指向的设备若 API_LEVEL < minVersion（或为 Zepp OS 1.0 设备，无 API_LEVEL）→ 该设备装不上，报 error。仅用 st/sr 的 platform 表示屏幕特性适配，低 API_LEVEL 设备会被分发环节过滤，不报 error，只报 info 提示有哪些匹配设备会被排除。同时校验 minVersion 格式（x.y 或 x.y.z）。",
+      "check": {
+        "kind": "custom",
+        "handler": "apiLevel",
+        "versionPattern": "^\\d+\\.\\d+(\\.\\d+)?$",
+        "v3ConfigMinApi": "2.0"
+      },
+      "messages": {
+        "badFormat": "runtime.apiVersion.minVersion 格式非法：{value}（应为 x.y 或 x.y.z，如 3.0 / 3.0.0）",
+        "incompatible": "target \"{target}\" 显式指定的设备中有 {count} 款 API_LEVEL 低于 minVersion {minVersion}，无法安装/运行：{devices}",
+        "excludedOnScreen": "target \"{target}\" 按屏幕匹配到 {matched} 款设备，其中 {count} 款 API_LEVEL 低于 minVersion {minVersion}，不会分发到这些设备：{devices}（如非本意可改用 deviceSource 精确指定）",
+        "v2TooLow": "minVersion {minVersion} 低于 2.0：Zepp OS 1.0 设备不支持 API_LEVEL，使用 2.0+ JS API 的小程序无法运行在 1.0 设备上（兼容性文档）；请确认是否真的面向 1.0"
+      },
+      "severityByKey": {
+        "excludedOnScreen": "info",
+        "v2TooLow": "info"
+      },
+      "message": "minVersion 高于目标设备 API_LEVEL",
+      "fix": "降低 runtime.apiVersion.minVersion 到目标设备 API_LEVEL 以下，或移除低版本设备（deviceSource / 屏幕类型）。设备 API_LEVEL 见 devices.json。",
+      "specRef": "API_LEVEL（兼容性）文档；app.json#runtime.apiVersion.minVersion；device-list「最新 API_LEVEL 版本」"
+    },
+    {
+      "rulesId": "R009",
+      "title": "未知权限码",
+      "severity": "warn",
+      "category": "permissions",
+      "appliesTo": "all",
+      "description": "permissions[] 的每个字符串应对应官方权限码。白名单来源：docs.zepp.com/llms-full.txt 中所有 API 的 Permission 标注（device:os.* / data:user.* / data:user.hd.*）、系统事件文档的事件名（event:os.*）、官方模板 os4.0 showcase 的 event:os.bp.*/event:os.system.*、以及 v1 表盘模板的 gps；另允许自定义事件前缀 event:customize.*。因官方没有单独的权限码总表页面，白名单可能滞后于新权限码，故未知码报 warn 而非 error。重复条目同样报 warn；非字符串元素报 error。",
+      "check": {
+        "kind": "custom",
+        "handler": "permissions",
+        "known": [
+          "data:os.device.info",
+          "device:os.local_storage",
+          "device:os.alarm",
+          "device:os.notification",
+          "device:os.bg_service",
+          "device:os.ble",
+          "device:os.accelerometer",
+          "device:os.barometer",
+          "device:os.compass",
+          "device:os.geolocation",
+          "device:os.gyroscope",
+          "data:user.info",
+          "data:user.health",
+          "data:user.hd.body_temp",
+          "data:user.hd.calorie",
+          "data:user.hd.distance",
+          "data:user.hd.fat_burning",
+          "data:user.hd.heart_rate",
+          "data:user.hd.pai",
+          "data:user.hd.sleep",
+          "data:user.hd.spo2",
+          "data:user.hd.stand",
+          "data:user.hd.step",
+          "data:user.hd.stress",
+          "data:user.hd.workout",
+          "event:os.health.sleep_status",
+          "event:os.health.heart_rate_abnl",
+          "event:os.health.wear_status",
+          "event:os.helath.stress_remind",
+          "event:os.system.sleep_mode",
+          "event:os.weather.sun_rise",
+          "event:os.weather.sun_set",
+          "event:os.weather.moon_rise",
+          "event:os.weather.moon_set",
+          "event:os.bp.high",
+          "event:os.bp.low",
+          "event:os.bp.expires",
+          "event:os.system.power_saving",
+          "event:os.system.theater_mode",
+          "event:os.system.no_disturb"
+        ],
+        "knownPrefixes": [
+          "event:customize."
+        ],
+        "legacy": [
+          "gps"
+        ]
+      },
+      "messages": {
+        "unknown": "未知权限码 \"{code}\"：不在官方文档 API 权限标注与官方模板出现的权限清单中（共 {knownCount} 个已知码），运行时可能申请无效或被忽略",
+        "legacy": "权限码 \"{code}\" 是旧版写法（仅出现在 v1 表盘模板）：Zepp OS 2.0+ 的权限体系使用 device:os.* / data:user.* 代码，请对照所调用 API 文档确认",
+        "duplicate": "权限码 \"{code}\" 在 permissions 中重复出现",
+        "nonString": "permissions[{index}] 不是字符串：{value}（权限码应为字符串，如 \"data:os.device.info\"）"
+      },
+      "severityByKey": {
+        "unknown": "warn",
+        "legacy": "warn",
+        "duplicate": "warn",
+        "nonString": "error"
+      },
+      "message": "未知权限码",
+      "fix": "对照所调用 API 文档中的「权限代码 / permission code」逐字核对大小写与下划线；如果确认是新权限码，请在 validate-rules.json 的 known 列表补充（白名单来自官方文档与官方模板，可能滞后）。",
+      "specRef": "API 权限控制；llms-full.txt 中各 API Permission 标注；system-event 文档；os4.0/app/showcase/app.json；v1 watchface timer 模板"
+    },
+    {
+      "rulesId": "R010",
+      "title": "i18n 缺 defaultLanguage",
+      "severity": "error",
+      "category": "i18n",
+      "appliesTo": "all",
+      "description": "defaultLanguage 是官方必填字段（系统找不到合适语言时用它兜底，文档注明「该值不建议为空」）。缺失/空/非字符串报 error；不在 i18n 键中报 warn（运行时找不到对应语言资源）；与 i18n 键仅大小写不同报 info（官方 language-list 用 zh-CN，而 app.json 文档 defaultLanguage 示例写 zh-cn，存在不一致）。",
+      "check": {
+        "kind": "custom",
+        "handler": "defaultLanguage"
+      },
+      "messages": {
+        "missing": "缺少 defaultLanguage（官方必填；系统找不到合适语言时用它作为程序语言）",
+        "empty": "defaultLanguage 为空字符串（官方文档：「该值不建议为空」）",
+        "notString": "defaultLanguage 类型错误：{value}（应为字符串，如 \"zh-CN\" / \"en-US\"）",
+        "notInI18n": "defaultLanguage \"{value}\" 不在 i18n 的键中（当前 i18n keys：{keys}）；运行时找不到对应语言资源，会回退到 app.appName 等默认值",
+        "caseMismatch": "defaultLanguage \"{value}\" 与 i18n 键 \"{matched}\" 仅大小写不同；官方 language-list 代码为 {matched}，建议统一大小写"
+      },
+      "severityByKey": {
+        "notInI18n": "warn",
+        "caseMismatch": "info"
+      },
+      "message": "i18n 缺 defaultLanguage",
+      "fix": "设置 defaultLanguage 为 i18n 中存在的语言代码（官方推荐 \"zh-CN\" / \"en-US\" 等 language-list 代码），并保证 i18n 中有同名键。",
+      "specRef": "app.json#defaultLanguage（必填）；多语言映射；app.json 完整示例（defaultLanguage 示例写成 zh-cn）"
+    },
+    {
+      "rulesId": "R011",
+      "title": "pages 文件不存在",
+      "severity": "error",
+      "category": "project",
+      "appliesTo": "all",
+      "description": "module.page.pages[] 的每个页面路径都应对应真实文件。官方页面路径有两种写法：page/index（对应 page/index.js）与 page/gt/home/index.page（对应 page/gt/home/index.page.js，官方 3.0/4.0 模板）；解析时依次尝试 <page>.js、<page>.page.js、<page>.ts、<page>.page.ts、<page>/index.js、<page>/index.page.js。pages 为空或非数组也报 error。",
+      "check": {
+        "kind": "custom",
+        "handler": "pagesExist",
+        "extensions": [
+          ".js",
+          ".page.js",
+          ".ts",
+          ".page.ts"
+        ],
+        "indexNames": [
+          "index.js",
+          "index.page.js",
+          "index.ts",
+          "index.page.ts"
+        ]
+      },
+      "messages": {
+        "missing": "page 文件不存在：target \"{target}\" 的 pages[{index}] = \"{page}\"（已尝试：{tried}）",
+        "noPages": "target \"{target}\" 的 module.page 未配置有效的 pages 数组（appType=app 时 pages 至少一个，第一个为入口页）",
+        "pageNotString": "target \"{target}\" 的 pages[{index}] 不是字符串：{value}",
+        "empty": "target \"{target}\" 的 pages 为空数组（至少需要一个页面，默认第一个为入口）"
+      },
+      "message": "pages 文件不存在",
+      "fix": "补齐页面文件，或修正 pages 路径。v3 模板常见写法是 \"page/gt/home/index.page\" 对应文件 page/gt/home/index.page.js；v2 模板常见 \"page/gtr/home/index.page\"。",
+      "specRef": "app.json#module.page.pages（至少一个，默认第一个为入口）；目录结构；官方 os2.0/os3.0/os4.0 模板"
+    },
+    {
+      "rulesId": "R012",
+      "title": "zosLoader layout 文件缺失",
+      "severity": "error",
+      "category": "project",
+      "appliesTo": "all",
+      "description": "代码里用 `import ... from 'zosLoader:./xxx.[pf].layout.js'` 时，构建会按当前屏幕特性把 [pf] 解析成 config-qualifier，并加载对应布局文件。规则扫描项目 js/ts 源码中的 zosLoader 引用，按页面所属 target 的 platforms（st / sr→st 顺序，如 r、s、b、w390-s、w432-s）逐个推导布局文件名并检查存在性；[name] 替换为源文件去扩展名后的文件名（如 index.page.js → index.page，与官方模板一致）。显式写死 qualifier（不含 [pf]）时直接检查该文件。",
+      "check": {
+        "kind": "custom",
+        "handler": "zosLoaderLayouts",
+        "pattern": "['\"]zosLoader:([^'\"]+)['\"]",
+        "placeholders": {
+          "name": "[name]",
+          "pf": "[pf]"
+        },
+        "skipDirs": [
+          "node_modules",
+          "dist",
+          ".git",
+          "build",
+          "assets",
+          ".zeus"
+        ]
+      },
+      "messages": {
+        "missing": "{source} 通过 zosLoader 引用 \"{spec}\"，但 target \"{target}\" 的屏幕限定符 {qualifiers} 对应的布局文件缺失：{expected}",
+        "missingLiteral": "{source} 通过 zosLoader 引用 \"{spec}\"，但布局文件不存在：{expected}"
+      },
+      "message": "zosLoader layout 文件缺失",
+      "fix": "按 target 的 platforms 为每个屏幕限定符创建布局文件（命名规则 [name].[config-qualifier].layout.js，config-qualifier = sr 在前、st 在后，用 - 连接，如 index.page.r.layout.js / index.page.s.layout.js / index.page.w390-s.layout.js）；或从 platforms 移除未适配的屏幕类型。",
+      "specRef": "屏幕适配规范（布局文件规范：命名 [name].[config-qualifier].layout.js；sr 在前 st 在后；zosLoader 前缀）；官方 os3.0/os4.0 模板 page/*.r.layout.js、*.s.layout.js；local-app.js:110-115（zeus create 按 shape 删除 assets/gt.<shape> 与 page/index.<shape>.layout.js）"
+    },
+    {
+      "rulesId": "R013",
+      "title": "app-service 缺 device:os.bg_service 权限",
+      "severity": "warn",
+      "category": "permissions",
+      "appliesTo": "all",
+      "description": "设备应用服务（module.app-service）分「单次执行」与「持续运行」：单次执行（alarm/系统通知/系统事件唤起）无权限限制；持续运行（调用 @zos/app-service 的 start/stop）依赖 device:os.bg_service 权限并在 permissions 中配置（app-service 文档明确）。因此：若项目源码中出现对 @zos/app-service 的 start/stop 调用且 permissions 缺该权限 → error；仅配置了 app-service 但未发现 start/stop 调用 → warn 提示（可能只用单次执行）。",
+      "check": {
+        "kind": "custom",
+        "handler": "permissionImplications",
+        "mode": "bgService",
+        "requiredPermission": "device:os.bg_service",
+        "scanImport": "@zos/app-service",
+        "scanCalls": [
+          "start",
+          "stop"
+        ]
+      },
+      "messages": {
+        "missingWithStart": "配置了 app-service 且源码中调用了 @zos/app-service 的 {calls}（{file}），但 permissions 缺少 \"device:os.bg_service\"；持续运行的设备应用服务需要该权限，否则 start 会被拒绝",
+        "missingNoStart": "配置了 app-service，但 permissions 未包含 \"device:os.bg_service\"；若仅单次执行（alarm/系统通知/系统事件唤起）无需该权限，若用 start() 持续运行则必须补上",
+        "missingNoFiles": "配置了 app-service，但 permissions 未包含 \"device:os.bg_service\"；仅单次执行无需该权限，使用 start() 持续运行则必须补上"
+      },
+      "severityByKey": {
+        "missingWithStart": "error",
+        "missingNoStart": "warn",
+        "missingNoFiles": "warn"
+      },
+      "message": "app-service 缺 device:os.bg_service 权限",
+      "fix": "在 permissions 中加入 \"device:os.bg_service\"；若只做单次执行，可保持不加，但不要调用 @zos/app-service 的 start/stop。",
+      "specRef": "设备应用服务文档（配置「设备应用服务」：持续运行需要 device:os.bg_service 权限；权限限制一节）；系统事件文档（单次执行由事件唤起）"
+    },
+    {
+      "rulesId": "R014",
+      "title": "app-event 缺 event:os.* 权限",
+      "severity": "error",
+      "category": "permissions",
+      "appliesTo": "all",
+      "description": "系统事件监听（module.app-event）必须把要监听的事件名（event:os.*）加入 permissions（系统事件文档：「监听某一个系统事件需要在 permissions 权限数组中加入对应事件名称」）。因此 app-event 存在而 permissions 中没有任何 event:os.* → error。另外 app-event.path 应指向某个 app-service（文档示例：app-event.path 与 app-service.services 中的路径相同），不在 services 中报 warn；完全没有 app-service 也报 warn。",
+      "check": {
+        "kind": "custom",
+        "handler": "permissionImplications",
+        "mode": "event",
+        "eventPrefix": "event:os."
+      },
+      "messages": {
+        "noEventPermission": "配置了 app-event（系统事件监听），但 permissions 中没有任何 event:os.* 权限；必须在 permissions 中加入要监听的事件名（如 \"event:os.weather.sun_rise\"），否则监听无效",
+        "pathNotInServices": "module.app-event.path = \"{path}\" 未出现在 app-service.services 中；系统事件由指定的设备应用服务响应，建议与 services 中的某一项一致",
+        "noServices": "配置了 app-event 但未配置 app-service；系统事件监听依赖设备应用服务（app-service），请同时配置 app-service.services"
+      },
+      "severityByKey": {
+        "pathNotInServices": "warn",
+        "noServices": "warn"
+      },
+      "message": "app-event 缺 event:os.* 权限",
+      "fix": "在 permissions 中加入实际监听的系统事件名（完整清单见系统事件文档：event:os.health.* / event:os.weather.* / event:os.system.* 等），并确保 app-event.path 与 app-service.services 中的某个路径一致。",
+      "specRef": "系统事件文档（配置系统事件 / 使用设备应用服务监听系统事件）；app.json#module.app-event（v3）"
+    },
+    {
+      "rulesId": "R015",
+      "title": "page 与 shortcut 互斥",
+      "severity": "error",
+      "category": "semantics",
+      "appliesTo": "all",
+      "description": "官方明确：module.page 与 module.shortcut 互斥，一个包中不会同时存在（app.json#shortcut / #page 两处均注明）。同一 target 的 module 同时出现 page 与 shortcut 即报 error。",
+      "check": {
+        "kind": "custom",
+        "handler": "appTypeModule",
+        "mode": "mutex"
+      },
+      "messages": {
+        "both": "target \"{target}\" 的 module 同时配置了 page 与 shortcut：两者互斥，一个包中不会同时存在"
+      },
+      "message": "page 与 shortcut 互斥",
+      "fix": "二选一：普通小程序保留 page；跳转型小程序（dapp scheme）只保留 shortcut，并删除 page.pages。",
+      "specRef": "app.json#shortcut（「该属性与 page 属性互斥，一个包中不会同时存在」）；app.json#page"
+    },
+    {
+      "rulesId": "R016",
+      "title": "runtime.type 非法",
+      "severity": "error",
+      "category": "runtime",
+      "appliesTo": "all",
+      "description": "runtime.type 是加载器类型：0=QuickJS-js 解释器（.js，默认）、1=C 解释器（.c）、2=QuickJS-bytecode 解释器（.bin）。缺省视为 0。非 0/1/2 报 error；文档表格写 number 但示例写字符串 \"0\"，字符串 \"0\"/\"1\"/\"2\" 按 warn 接受（兼容写法，未在真机验证）。",
+      "check": {
+        "kind": "custom",
+        "handler": "runtimeType",
+        "allowed": [
+          0,
+          1,
+          2
+        ],
+        "semantics": {
+          "0": "QuickJS-js 解释器（.js，默认）",
+          "1": "C 解释器（.c）",
+          "2": "QuickJS-bytecode 解释器（.bin）"
+        }
+      },
+      "messages": {
+        "invalid": "runtime.type 取值非法：{value}（只支持 0/1/2：0=QuickJS-js .js；1=C 解释器 .c；2=QuickJS-bytecode .bin）",
+        "stringForm": "runtime.type 使用了字符串 \"{value}\"：文档表格类型为 number、示例却写成字符串 \"0\"，建议统一写 number 0/1/2（两种写法是否都生效未在真机验证）"
+      },
+      "severityByKey": {
+        "stringForm": "warn"
+      },
+      "message": "runtime.type 非法",
+      "fix": "删除 runtime.type（默认 0）或写 number 0/1/2；只有确认使用 C 解释器/字节码打包时才写 1/2。",
+      "specRef": "app.json#runtime.type（0/1/2 语义）；app.json#runtime 示例（\"type\": \"0\"）"
+    },
+    {
+      "rulesId": "R017",
+      "title": "platform 的 st/sr 取值非法",
+      "severity": "error",
+      "category": "screen-adaption",
+      "appliesTo": "all",
+      "description": "v3 屏幕适配字段：st ∈ {r 圆屏, s 方屏, b 手环条状屏}；sr 格式为 w<宽度>（如 w480 / w390 / w194）。取值非法报 error；st/sr 组合在 devices.json 中找不到任何官方设备（例如 s+w480、r+w390）报 warn；platform 同时写了 deviceSource 与 st 且设备形状与 st 不一致报 warn。",
+      "check": {
+        "kind": "custom",
+        "handler": "platforms",
+        "mode": "screen",
+        "stValues": [
+          "r",
+          "s",
+          "b"
+        ],
+        "srPattern": "^w\\d+$"
+      },
+      "messages": {
+        "badSt": "platforms[{index}].st 取值非法：{value}（只支持 r 圆屏 / s 方屏 / b 手环条状屏）",
+        "badSr": "platforms[{index}].sr 取值非法：{value}（格式为 w<屏幕宽度>，如 w480 / w390 / w194）",
+        "noMatchingDevice": "target \"{target}\" 的 platform（{label}）在设备表中没有匹配的官方设备（st={st}，sr={sr}）；该屏幕特性不会匹配到任何真机/模拟器",
+        "shapeConflict": "target \"{target}\" 的 platforms[{index}]：deviceSource {value} 对应设备 {name} 是{shape}，但 st 写的是 \"{st}\"（{stText}），两者矛盾"
+      },
+      "severityByKey": {
+        "noMatchingDevice": "warn",
+        "shapeConflict": "warn"
+      },
+      "message": "platform 的 st/sr 取值非法",
+      "fix": "st 用 r/s/b；sr 用 w+数字（与设备表屏幕宽度一致）；不确定时直接用 deviceSource 精确指定，或只写 st 让所有同形状屏幕匹配。",
+      "specRef": "app.json#platforms（st 支持 s/r/b；sr 格式 w+数字）；屏幕适配规范；device-list"
+    },
+    {
+      "rulesId": "R018",
+      "title": "configVersion 与特性混用（v2 用了 v3 字段）",
+      "severity": "error",
+      "category": "semantics",
+      "appliesTo": "all",
+      "description": "app.json 文档：「凡是本文标注 v3 的特性，需要使用 v3 版本的 app.json 才能正常运行」。st/sr 为 v3 新增字段；app-service / app-event 为 v3 新增模块（module 表最低版本 v3）。configVersion=v2 时使用这些字段会报 error。",
+      "check": {
+        "kind": "custom",
+        "handler": "v2v3Mix",
+        "v3PlatformKeys": [
+          "st",
+          "sr"
+        ],
+        "v3Modules": [
+          "app-service",
+          "app-event"
+        ]
+      },
+      "messages": {
+        "v2StSr": "configVersion=v2，但 target \"{target}\" 的 platforms[{index}] 使用了 v3 专属字段 {keys}（st/sr 需要 configVersion=v3 才生效）",
+        "v2Module": "configVersion=v2，但 target \"{target}\" 的 module 使用了 v3 专属模块 \"{module}\"（app-service/app-event 为 v3 新增）"
+      },
+      "message": "configVersion 与特性混用",
+      "fix": "把 configVersion 改为 \"v3\"（推荐，使用屏幕适配新方案），或删除 st/sr/app-service/app-event，改回 v2 的 deviceSource 写法。",
+      "specRef": "app.json#configVersion（「凡是本文标注 v3 的特性，需要使用 v3 版本的 app.json」）；v2 app.json 的 module 表（无 app-service/app-event）与 platforms 表（无 st/sr）"
+    },
+    {
+      "rulesId": "R019",
+      "title": "模块/资源引用文件不存在",
+      "severity": "error",
+      "category": "project",
+      "appliesTo": "all",
+      "description": "检查与 app.json 配置对应的入口文件是否真实存在：watchface.path（必填，文件不存在 error）、setting.path（必填，missing/path 缺失 error）、app-side.path（可选；配置了但文件不存在 warn）、app-service.services[]（每个服务入口文件，官方模板如 app-service/index.js；缺失 warn）、app-widget/secondary-widget/watch-widget 的 widgets[].path（缺失 warn）、app.icon 与 app.cover[] 指向的文件（缺失 warn，icon 未传时官方使用默认图标）。",
+      "check": {
+        "kind": "custom",
+        "handler": "fileRefs",
+        "extensions": [
+          ".js",
+          ".ts"
+        ],
+        "indexNames": [
+          "index.js",
+          "index.page.js",
+          "index.ts",
+          "index.page.ts"
+        ]
+      },
+      "messages": {
+        "watchfacePathMissing": "target \"{target}\" 的 appType=watchface 但 module.watchface.path 缺失",
+        "watchfaceFileMissing": "target \"{target}\" 的 watchface 入口不存在：\"{path}\"（已尝试：{tried}）",
+        "settingPathMissing": "target \"{target}\" 配置了 setting 但缺少 path（setting.path 必填）",
+        "settingFileMissing": "target \"{target}\" 的 setting 入口不存在：\"{path}\"（已尝试：{tried}）",
+        "appSideFileMissing": "target \"{target}\" 的 app-side 入口不存在：\"{path}\"（已尝试：{tried}）",
+        "serviceFileMissing": "target \"{target}\" 的 app-service 入口不存在：\"{path}\"（已尝试：{tried}）",
+        "widgetPathMissing": "target \"{target}\" 的 {module}[{index}] 缺少 path",
+        "widgetFileMissing": "target \"{target}\" 的 {module}[{index}] 入口不存在：\"{path}\"（已尝试：{tried}）",
+        "iconFileMissing": "app.icon 指向的文件不存在：\"{path}\"（未传 icon 时官方会用默认图标；传了但缺失通常是路径/文件名写错）",
+        "coverFileMissing": "app.cover[{index}] 指向的文件不存在：\"{path}\""
+      },
+      "severityByKey": {
+        "appSideFileMissing": "warn",
+        "serviceFileMissing": "warn",
+        "widgetPathMissing": "warn",
+        "widgetFileMissing": "warn",
+        "iconFileMissing": "warn",
+        "coverFileMissing": "warn"
+      },
+      "message": "模块/资源引用文件不存在",
+      "fix": "补齐对应入口文件，或修正 app.json 中的 path（路径相对项目根目录，不带 .js 后缀，如 \"setting/index\" 对应 setting/index.js）。",
+      "fixByKey": {
+        "iconFileMissing": "把 icon 放到正确位置（官方模板放在 assets/<target>.<qualifier>/icon.png，如 assets/gt.r/icon.png），或修正 app.icon 路径；也可以删除 app.icon 使用官方默认图标。",
+        "coverFileMissing": "补上封面图文件，或修正 app.cover 中的路径；cover 一般为表盘展示配图。"
+      },
+      "specRef": "app.json#module（watchface.path / setting.path / app-side.path / widgets）；目录结构；官方 os2.0/os3.0/os4.0 模板；os3.0 notification 模板（app-service/index.js）"
+    },
+    {
+      "rulesId": "R020",
+      "title": "designWidth/dw 与目标屏幕宽度不一致",
+      "severity": "warn",
+      "category": "screen-adaption",
+      "appliesTo": "all",
+      "description": "px(x) = ceil(x / designWidth * 设备实际宽度)（屏幕适配文档）。只在该 target/platform 的屏幕宽度可精确确定时才比对，避免对官方 v3 模板的通用设计基准误报：v2 用 deviceSource 显式指定设备时，designWidth 应属于这些设备的宽度集合，否则 warn（官方 v2 fetch-api 模板 target common 混用 GTR4 466 / GTS4 390 且 designWidth=480，也会触发本 warn）；v3 仅在 platform 配置了 sr（如 w320）或 deviceSource 时，逐 platform 核对 dw 与该设备宽度是否一致（只写 st 的 platform 视为通用设计基准，如官方模板 {st:'r',dw:480}，不比对）。",
+      "check": {
+        "kind": "custom",
+        "handler": "designWidth",
+        "mode": "mismatch"
+      },
+      "messages": {
+        "v2Mismatch": "target \"{target}\" 的 designWidth={designWidth}，与目标设备屏幕宽度 {widths} 不一致（{devices}）；px() 会按 designWidth 等比缩放，请确认设计稿基准与设备是否匹配",
+        "v3DwMismatch": "target \"{target}\" 的 platform（{label}）dw={dw}，与匹配设备屏幕宽度 {widths} 不一致（{devices}）；px() 会按 dw 缩放，请确认该 platform 的 dw 是否应为设备实际宽度",
+        "v3TargetMismatch": "target \"{target}\" 的 designWidth={designWidth}，与显式指定设备的屏幕宽度 {widths} 不一致（{devices}）；px() 会按 designWidth 等比缩放，请确认设计稿基准"
+      },
+      "severityByKey": {
+        "v2Mismatch": "warn",
+        "v3DwMismatch": "warn",
+        "v3TargetMismatch": "warn"
+      },
+      "message": "designWidth/dw 与目标屏幕宽度不一致",
+      "fix": "v2：把 designWidth 设为目标设备实际宽度，或按尺寸拆分 target（如 gtr / gts）；v3：为每个 platform 分别配置 dw = 对应设备实际宽度（官方模板：{st:'r',dw:480}、{st:'s',dw:390}）。",
+      "specRef": "屏幕适配（px 公式与示例）；app.json#designWidth；官方 os3.0/os4.0 模板 platforms[].dw；官方 v2 fetch-api 模板（common 混用 466/390 + designWidth 480）"
+    },
+    {
+      "rulesId": "R021",
+      "title": "i18n 语言代码不在官方语言列表",
+      "severity": "warn",
+      "category": "i18n",
+      "appliesTo": "all",
+      "description": "i18n 的键应为官方多语言映射表（language-list）中的代码（zh-CN、en-US、zh-TW 等 34 个）。完全不在表内且不能对应到某个官方代码 → warn；是官方代码的语言简写（如 cs → cs-CZ、el → el-GR）→ info（官方 app.json 完整示例的 i18n 里也出现过 cs/el 简写，故不报 error）。",
+      "check": {
+        "kind": "custom",
+        "handler": "i18nLanguages",
+        "languages": [
+          "zh-CN",
+          "zh-TW",
+          "en-US",
+          "es-ES",
+          "ru-RU",
+          "ko-KR",
+          "fr-FR",
+          "de-DE",
+          "id-ID",
+          "pl-PL",
+          "it-IT",
+          "ja-JP",
+          "th-TH",
+          "ar-EG",
+          "vi-VN",
+          "pt-PT",
+          "nl-NL",
+          "tr-TR",
+          "uk-UA",
+          "iw-IL",
+          "pt-BR",
+          "ro-RO",
+          "cs-CZ",
+          "el-GR",
+          "sr-RS",
+          "ca-ES",
+          "fi-FI",
+          "nb-NO",
+          "da-DK",
+          "sv-SE",
+          "hu-HU",
+          "ms-MY",
+          "sk-SK",
+          "hi-IN"
+        ]
+      },
+      "messages": {
+        "unknown": "i18n 语言键 \"{key}\" 不在官方多语言映射表（language-list，共 34 个代码）中；运行时可能永远匹配不到该语言",
+        "short": "i18n 语言键 \"{key}\" 不是官方 language-list 代码，应为 \"{suggested}\"（官方 app.json 完整示例中也出现过简写，但映射表以 {suggested} 为准）"
+      },
+      "severityByKey": {
+        "unknown": "warn",
+        "short": "info"
+      },
+      "message": "i18n 语言代码不在官方语言列表",
+      "fix": "使用官方 language-list 的代码作为 i18n 键（大小写敏感：zh-CN / en-US / ar-EG …）；同步检查 defaultLanguage。",
+      "specRef": "多语言映射（language-list）；app.json#i18n 与完整示例（示例中含 cs、el 简写）"
+    },
+    {
+      "rulesId": "R022",
+      "title": "目标设备不支持所启用的模块",
+      "severity": "warn",
+      "category": "compatibility",
+      "appliesTo": "all",
+      "description": "结合 devices.json 检查模块能力：secondary-widget（副屏应用）在官方设备表标注「支持副屏应用=否」的设备上不可用；app-widget/watch-widget（快捷卡片/表盘组件）与 secondary-widget 要求 API_LEVEL ≥ 2.0；app-service/app-event 是 Zepp OS 3.0 特性，要求 API_LEVEL ≥ 3.0（1.0 设备无 API_LEVEL）。target 用 deviceSource 显式指定设备时，命中不支持设备 → warn；只用 st/sr 屏幕匹配时，命中不支持设备 → info（可通过 deviceSource 精确限定）。",
+      "check": {
+        "kind": "custom",
+        "handler": "deviceFeatures",
+        "features": [
+          {
+            "module": "secondary-widget",
+            "label": "副屏应用",
+            "deviceFlag": "supportsSecondaryWidget",
+            "expect": true,
+            "why": "官方设备表「支持副屏应用」=否"
+          },
+          {
+            "module": "app-widget",
+            "label": "快捷卡片",
+            "minApiLevel": "2.0",
+            "why": "副屏应用/快捷卡片要求 API_LEVEL ≥ 2.0（secondary-widget 文档）"
+          },
+          {
+            "module": "watch-widget",
+            "label": "表盘组件",
+            "minApiLevel": "2.0",
+            "why": "表盘组件要求 API_LEVEL ≥ 2.0（依据模块体系推断）"
+          },
+          {
+            "module": "app-service",
+            "label": "设备应用服务",
+            "minApiLevel": "3.0",
+            "why": "设备应用服务是 Zepp OS 3.0 特性（app-service 文档）"
+          },
+          {
+            "module": "app-event",
+            "label": "系统事件",
+            "minApiLevel": "3.0",
+            "why": "系统事件是 Zepp OS 3.0 特性（system-event 文档）"
+          }
+        ]
+      },
+      "messages": {
+        "unsupportedSecondary": "target \"{target}\" 启用了{label}，但以下显式指定的设备不支持：{devices}（官方设备表「支持副屏应用」=否）；这些设备上看不到该功能",
+        "unsupportedSecondaryScreen": "target \"{target}\" 启用了{label}，按屏幕匹配到的设备中有 {count} 款不支持：{devices}（官方设备表「支持副屏应用」=否）；如要排除，可改用 deviceSource 精确指定",
+        "lowApi": "target \"{target}\" 启用了{label}，但以下显式指定的设备 API_LEVEL 低于 {minApiLevel}（或为无 API_LEVEL 的 Zepp OS 1.0 设备）：{devices}；该模块在这些设备上不可用（{why}）",
+        "lowApiScreen": "target \"{target}\" 启用了{label}，按屏幕匹配到的设备中有 {count} 款 API_LEVEL 低于 {minApiLevel}（或为 1.0 设备）：{devices}；这些设备上该模块不可用（{why}）；如要排除，可改用 deviceSource 精确指定"
+      },
+      "severityByKey": {
+        "unsupportedSecondaryScreen": "info",
+        "lowApiScreen": "info"
+      },
+      "message": "目标设备不支持所启用的模块",
+      "fix": "收窄目标设备（改用 deviceSource 只列支持的机型），或移除对应模块；副屏应用需确认目标设备「支持副屏应用=是」。",
+      "specRef": "device-list（支持副屏应用列 / 最新 API_LEVEL）；注册副屏应用和快捷卡片（API_LEVEL 2.0+，总上限 5 个）；设备应用服务、系统事件（Zepp OS 3.0）"
+    },
+    {
+      "rulesId": "R023",
+      "title": "app.version 非法",
+      "severity": "error",
+      "category": "structure",
+      "appliesTo": "all",
+      "description": "app.version.code 必须为 ≥1 的整数（默认从 1 开始，每次发布应递增）；app.version.name 为语义化版本字符串，建议 x.y.z（官方示例 1.0.1；官方模板也用 1.0 / 4.0，故允许 x.y 与预发布后缀）。",
+      "check": {
+        "kind": "custom",
+        "handler": "version",
+        "namePattern": "^\\d+\\.\\d+(\\.\\d+)?([-+][0-9A-Za-z.-]+)?$"
+      },
+      "messages": {
+        "badCode": "app.version.code 非法：{value}（必须为 ≥1 的整数；每次发布应比上一版大，默认从 1 开始）",
+        "badName": "app.version.name 非法：{value}（建议 x.y.z 语义化版本，如 1.0.1；官方模板也使用 1.0 / 4.0）"
+      },
+      "message": "app.version 非法",
+      "fix": "code 用递增整数（1、2、3…）；name 用 x.y.z（如 1.0.1）。",
+      "specRef": "app.json#version.code / version.name；官方模板（1.0.0 / 1.0 / 4.0）"
+    },
+    {
+      "rulesId": "R024",
+      "title": "字段类型错误",
+      "severity": "error",
+      "category": "structure",
+      "appliesTo": "all",
+      "description": "按官方文档的字段类型做 JSON 类型校验：app/runtime/runtime.apiVersion/targets/i18n 为 object；permissions/app.cover 为 array；debug 为 boolean；targets.<t>.module 为 object；targets.<t>.platforms 为 array；designWidth、deviceSource 为 number。类型错误会导致解析/构建异常。",
+      "check": {
+        "kind": "type",
+        "fields": [
+          {
+            "path": "app",
+            "type": "object"
+          },
+          {
+            "path": "runtime",
+            "type": "object"
+          },
+          {
+            "path": "runtime.apiVersion",
+            "type": "object"
+          },
+          {
+            "path": "permissions",
+            "type": "array"
+          },
+          {
+            "path": "targets",
+            "type": "object"
+          },
+          {
+            "path": "i18n",
+            "type": "object"
+          },
+          {
+            "path": "debug",
+            "type": "boolean",
+            "optional": true
+          },
+          {
+            "path": "app.version",
+            "type": "object"
+          },
+          {
+            "path": "app.cover",
+            "type": "array",
+            "optional": true
+          },
+          {
+            "path": "targets.*.module",
+            "type": "object",
+            "optional": true
+          },
+          {
+            "path": "targets.*.platforms",
+            "type": "array",
+            "optional": true
+          },
+          {
+            "path": "targets.*.designWidth",
+            "type": "number",
+            "optional": true
+          },
+          {
+            "path": "targets.*.platforms.*.deviceSource",
+            "type": "number",
+            "optional": true
+          },
+          {
+            "path": "targets.*.platforms.*.st",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "path": "targets.*.platforms.*.sr",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      },
+      "messages": {
+        "wrongType": "字段 {path} 类型错误：期望 {expected}，实际 {actual}（值：{value}）"
+      },
+      "message": "字段类型错误",
+      "fix": "按官方文档的 JSON 类型修正（number 不要加引号，boolean 用 true/false，array 用 []，object 用 {}）；JSON 本身不合法时先修 JSON 语法。",
+      "specRef": "app.json 配置项表（各字段类型列）；v2 app.json 配置项表"
+    },
+    {
+      "rulesId": "R025",
+      "title": "targets/platforms/module 为空",
+      "severity": "error",
+      "category": "structure",
+      "appliesTo": "all",
+      "description": "targets 至少一个构建目标；每个 target 的 platforms 至少一个平台；module 至少一个模块（空 module 无法构建出任何东西；page/shortcut/watchface 的业务必填由 R004 检查）。",
+      "check": {
+        "kind": "custom",
+        "handler": "targetsNonEmpty"
+      },
+      "messages": {
+        "noTargets": "targets 为空或不是对象：至少需要配置一个构建目标（targets 键名对应 assets 子目录）",
+        "noPlatforms": "target \"{target}\" 的 platforms 为空：至少需要一个平台（deviceSource 或 st/sr）",
+        "noModule": "target \"{target}\" 的 module 为空：至少需要一个模块（page / shortcut / watchface / app-side / setting / app-widget 等）"
+      },
+      "message": "targets/platforms/module 为空",
+      "fix": "至少配置一个 target；每个 target 至少一个 platform（v3 可写 {\"st\":\"r\"} 或 {\"deviceSource\":229}）和一个模块。",
+      "specRef": "app.json#targets（module/platforms 必填）；app.json#module"
+    },
+    {
+      "rulesId": "R026",
+      "title": "shortcut 字段约束",
+      "severity": "error",
+      "category": "semantics",
+      "appliesTo": "all",
+      "description": "shortcut（跳转小程序描述）：scheme 只支持 dapp；appLangType 为 0（js 小程序）或 1（native 应用）；appLangType=0 时 appId 必填；path 必填（文件路径 / native 应用名）。",
+      "check": {
+        "kind": "custom",
+        "handler": "shortcutFields",
+        "schemes": [
+          "dapp"
+        ],
+        "appLangTypes": [
+          0,
+          1
+        ]
+      },
+      "messages": {
+        "badScheme": "shortcut.scheme 非法：{value}（只支持 dapp）",
+        "missingScheme": "shortcut.scheme 缺失（必填，只支持 dapp）",
+        "badLangType": "shortcut.appLangType 非法：{value}（0=js 小程序；1=native 应用）",
+        "missingLangType": "shortcut.appLangType 缺失（必填：0=js 小程序；1=native 应用）",
+        "missingAppId": "shortcut.appLangType=0（js 小程序）时必须提供 appId",
+        "missingPath": "shortcut.path 缺失（文件路径 / native 应用名）"
+      },
+      "message": "shortcut 字段约束",
+      "fix": "scheme 写 \"dapp\"；appLangType 写 0 或 1；target 为 js 小程序（0）时补 appId；path 不能为空。",
+      "specRef": "app.json#shortcut（scheme 支持 dapp；appLangType 0/1；appId 在 appLangType 为 js 时必填；path 必填）"
+    },
+    {
+      "rulesId": "R027",
+      "title": "platform 重复配置",
+      "severity": "warn",
+      "category": "semantics",
+      "appliesTo": "all",
+      "description": "同一 target 的 platforms 中，同一 deviceSource 重复出现，或同一 st/sr 屏幕组合重复出现，会造成构建目标重复/匹配歧义，报 warn。",
+      "check": {
+        "kind": "custom",
+        "handler": "platforms",
+        "mode": "duplicates"
+      },
+      "messages": {
+        "dupSource": "target \"{target}\" 的 platforms 中 deviceSource {value} 重复出现（platforms[{index}] 与 platforms[{firstIndex}]）",
+        "dupScreen": "target \"{target}\" 的 platforms 中屏幕组合（{label}）重复出现（platforms[{index}] 与 platforms[{firstIndex}]）"
+      },
+      "severityByKey": {
+        "dupSource": "warn",
+        "dupScreen": "warn"
+      },
+      "message": "platform 重复配置",
+      "fix": "删除重复的 platform 条目，只保留一个。",
+      "specRef": "app.json#platforms（平台选择数组）；依据官方设备分组与构建行为推断"
+    }
+  ]
+}

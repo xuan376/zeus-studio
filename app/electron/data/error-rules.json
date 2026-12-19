@@ -1,0 +1,1410 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "meta": {
+    "id": "zeus-studio.error-rules",
+    "version": "1.2.0",
+    "updatedAt": "2026-12-15",
+    "severityMeaning": {
+      "blocker": "流程无法继续，必须修复",
+      "error": "当前步骤失败，但可重试或换路径",
+      "warning": "不阻断但会导致体验/兼容性问题",
+      "info": "提示性信息"
+    },
+    "autoFixMeaning": {
+      "none": "不提供自动修复，只给指引",
+      "confirm": "可自动执行但需用户确认（命令可见、可复制、可跳过）",
+      "auto": "可安全自动执行"
+    },
+    "ordering": "按 priority 降序；多条命中时取第一条为 primary，其余进 secondary。根因规则（target/appType/withAppSide 等）高于“交互崩溃”症状规则 ZEUS-014；ZEUS-013（产物缺失兜底）最低，仅作兜底。"
+  },
+  "rules": [
+    {
+      "id": "ZEUS-001",
+      "title": "Node.js 版本过低",
+      "category": "environment",
+      "severity": "blocker",
+      "priority": 72,
+      "sourceTag": "源码推断",
+      "match": {
+        "text": [
+          "Unsupported engine",
+          "EBADENGINE",
+          "The engine \"node\" is incompatible with this module",
+          "engine node is incompatible",
+          "SyntaxError: Unexpected token '??='",
+          "SyntaxError: Unexpected token '?.'"
+        ],
+        "regex": [
+          "requires Node\\.js\\s*(?:version\\s*)?(?:>=?\\s*)?(?:v)?(\\d+)(?:\\.\\d+)*",
+          "engine \"node\" is incompatible[^\\n]*"
+        ]
+      },
+      "explain": "zeus-cli 1.10.3 的 package.json 声明 Node >= 22（官网文档仍写 >=14，已过时）。Node 低于 22 时，npm 会报 EBADENGINE 警告；若忽略继续装，运行时可能因语法/API 不兼容崩溃。",
+      "causes": [
+        "本机 Node 版本 < 22（例如 14/16/18/20）",
+        "nvm/fnm 切换到了旧版本，但 PATH 里 zeus 属于另一版本",
+        "官网文档写 Node>=14，开发者按文档装了旧版"
+      ],
+      "actions": [
+        "安装 Node 22 LTS 或更高版本（推荐 24 LTS），升级后重开终端",
+        "运行 `node -v` 确认 >= 22.0.0；`zeus -v` 确认能打印 node/npm/zeus/zpm 四行",
+        "如用 nvm/fnm：`nvm install 22 && nvm use 22` 后重装 `npm i -g @zeppos/zeus-cli --registry https://registry.npmmirror.com`"
+      ],
+      "autoFix": "confirm",
+      "fixAction": "openNodeDownloadPage",
+      "related": [
+        "ZEUS-002",
+        "ZEUS-003"
+      ],
+      "doc": "https://nodejs.org/en/download"
+    },
+    {
+      "id": "ZEUS-002",
+      "title": "npm 全局安装失败（网络/镜像）",
+      "category": "network",
+      "severity": "error",
+      "priority": 71,
+      "sourceTag": "源码推断",
+      "match": {
+        "text": [
+          "npm ERR! code E",
+          "npm error code E",
+          "network request to https://registry.npmjs.org",
+          "sharp: Installation error",
+          "sharp-libvips",
+          "npm warn install-scripts",
+          "EBADENGINE"
+        ],
+        "regex": [
+          "npm (?:ERR!|error) code (E[A-Z_]+)",
+          "request to https://registry\\.npmjs\\.org/[^ ]+ failed[^\\n]*",
+          "sharp[^\\n]*(?:install|binary|libvips)[^\\n]*"
+        ]
+      },
+      "explain": "从官方 npm 源安装 @zeppos/zeus-cli 时，中国大陆网络经常超时/重置；且其依赖 sharp 需要下载二进制（libvips），未配置镜像时更容易失败。官方 FAQ 给的解法就是换 npmmirror 并配置 sharp 二进制镜像。",
+      "causes": [
+        "直连 registry.npmjs.org 不稳定",
+        "sharp / sharp-libvips 二进制下载失败",
+        "npm 11 的脚本白名单提示（install-scripts）被误认为失败；实际可能已装好",
+        "代理/公司防火墙拦截"
+      ],
+      "actions": [
+        "先确认是否其实已装成功：`zeus -v` 或 `npm ls -g @zeppos/zeus-cli --depth=0`",
+        "重试安装并走镜像：`npm i -g @zeppos/zeus-cli --registry https://registry.npmmirror.com`",
+        "若报 sharp 相关：`npm config set sharp_binary_host \"https://npmmirror.com/mirrors/sharp\"`、`npm config set sharp_libvips_binary_host \"https://npmmirror.com/mirrors/sharp-libvips\"` 后重试",
+        "仍有问题则切回官方源再试一次：`npm i -g @zeppos/zeus-cli --registry https://registry.npmjs.org`",
+        "权限不足（EACCES/EPERM）时使用管理员终端或把 npm prefix 改为用户目录（见 ZEUS-003）"
+      ],
+      "autoFix": "confirm",
+      "fixAction": "installZeusWithMirror",
+      "related": [
+        "ZEUS-003",
+        "ZEUS-001"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/quick-start/"
+    },
+    {
+      "id": "ZEUS-003",
+      "title": "缺少权限（EACCES/EPERM）或全局目录不可写",
+      "category": "environment",
+      "severity": "error",
+      "priority": 70,
+      "sourceTag": "假设待验证",
+      "match": {
+        "text": [
+          "EACCES",
+          "EPERM",
+          "permission denied",
+          "Access is denied",
+          "operation not permitted",
+          "mkdir"
+        ],
+        "regex": [
+          "npm (?:ERR!|error) code (EACCES|EPERM)",
+          "Error: (EACCES|EPERM)[^\\n]*(?:open|mkdir|rename|unlink)[^\\n]*",
+          "access denied[^\\n]*",
+          "permission denied[^\\n]*"
+        ]
+      },
+      "explain": "npm 全局安装目录或项目目录没有写权限，或文件被其他进程占用（Windows 上常见于杀毒软件/编辑器锁文件）。zeus 自身在安装/构建时也可能因项目目录只读而失败。",
+      "causes": [
+        "以普通用户运行但 npm prefix 指向系统目录（如 C:\\Program Files\\nodejs）",
+        "项目文件被 IDE/终端占用或只读",
+        "Windows Defender/杀软拦截写入",
+        "非管理员运行 `npm i -g`"
+      ],
+      "actions": [
+        "用管理员终端重试，或把 npm 全局目录改到用户目录：`npm config set prefix \"%APPDATA%\\npm\"` 并确保该目录在 PATH 中",
+        "检查项目/产物目录是否只读：右键属性取消只读，或把项目移出受保护目录（如 Program Files）",
+        "关闭占用 dist/ 的进程（旧 zeus、模拟器、资源管理器预览）后重试"
+      ],
+      "autoFix": "none",
+      "fixAction": null,
+      "related": [
+        "ZEUS-002"
+      ],
+      "doc": "https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally"
+    },
+    {
+      "id": "ZEUS-004",
+      "title": "找不到 app.json / 不在项目根目录",
+      "category": "project",
+      "severity": "blocker",
+      "priority": 98,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "You must execute the Zeus command in the project's root directory.",
+          "This command needs to be executed in the root of the project.",
+          "app.json was not found",
+          "This command needs to be executed in the project's root directory"
+        ],
+        "regex": [
+          "must execute the Zeus command in the project'?s root directory",
+          "is not a ZeppOS project: app\\.json was not found",
+          "needs to be executed in the root of the project"
+        ]
+      },
+      "explain": "当前工作目录下没有 app.json，zeus 拒绝执行。dev/preview/build/install(对目录) 都要求 cwd 是项目根目录（app.json 所在目录）。",
+      "causes": [
+        "在项目子目录（如 page/、src/）或父目录打开了终端",
+        "项目还没创建，或 app.json 被重命名/移动",
+        "install --path 传入的不是项目根目录",
+        "GUI 启动进程时 cwd 未设置为项目路径"
+      ],
+      "actions": [
+        "确认项目根目录有 app.json，并把构建进程的 cwd 设为该目录",
+        "若在子目录：`cd` 到 app.json 所在目录再执行，或在 GUI 里重新选择项目根目录",
+        "若 install --path 指向目录：改为项目根目录或 .zab/.zip 文件"
+      ],
+      "autoFix": "auto",
+      "fixAction": "setCwdToProjectRoot",
+      "related": [
+        "ZEUS-005",
+        "ZEUS-016"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/quick-start/"
+    },
+    {
+      "id": "ZEUS-005",
+      "title": "app.json 不是合法 JSON",
+      "category": "project",
+      "severity": "blocker",
+      "priority": 97,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "Syntax error, malformed JSON in app.json file.",
+          "malformed JSON in app.json"
+        ],
+        "regex": [
+          "malformed JSON in app\\.json",
+          "Syntax error, malformed JSON"
+        ]
+      },
+      "explain": "app.json 解析失败（常见：尾随逗号、注释、单引号、BOM、中文引号、被手工编辑截断）。zeus 只给一句英文，不告诉行列。",
+      "causes": [
+        "手工编辑引入尾随逗号/注释/中文标点",
+        "文件被保存为 UTF-8 BOM 或编码异常",
+        "编辑器写回时截断（磁盘满/崩溃）",
+        "GUI 双向同步写回时 JSON.stringify 之外的格式问题"
+      ],
+      "actions": [
+        "用 JSON 校验器定位并修复 app.json（GUI 打开项目时应先做 JSON.parse 校验并给出行列）",
+        "确认没有注释与尾随逗号，字符串使用英文双引号",
+        "若使用 GUI 编辑，回退到最近一次合法备份后重试"
+      ],
+      "autoFix": "none",
+      "fixAction": "openAppJsonValidator",
+      "related": [
+        "ZEUS-004",
+        "ZEUS-006"
+      ],
+      "doc": "https://docs.zepp.com/docs/reference/app-json/"
+    },
+    {
+      "id": "ZEUS-006",
+      "title": "缺少必填字段 / schema 校验失败（permissions、defaultLanguage、description 等）",
+      "category": "project",
+      "severity": "blocker",
+      "priority": 96,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "requires property \"description\"",
+          "requires property \"permissions\"",
+          "requires property \"defaultLanguage\"",
+          "requires property \"appType\"",
+          "configuration root is not of a type(s) object in app.json",
+          "is not one of enum values"
+        ],
+        "regex": [
+          "requires property \"([a-zA-Z0-9_.]+)\"",
+          "is not of a type\\(s\\) [^\\n]+ in app\\.json",
+          "is not one of enum values:[^\\n]+"
+        ]
+      },
+      "explain": "zpm 在构建前用 JSON Schema 校验 app.json。缺必填字段（v3 常见 required：permissions、defaultLanguage、app.description、app.version、runtime.apiVersion 等）或字段类型/枚举错误时，会打印 `[ERROR]`，但注意：**实测这类错误后进程退出码为 0**，且不带 `[✘]` 前缀，极易被误判为成功。",
+      "causes": [
+        "手写/裁剪 app.json 时漏了 permissions、defaultLanguage、description 等必填项",
+        "appType 不在 app/watchface/workout_extension 枚举（见 ZEUS-008）",
+        "v3 与 v2 的必填 schema 不同，混用了旧模板"
+      ],
+      "actions": [
+        "按报错补全字段：permissions(数组)、defaultLanguage(如 en-US)、app.description、app.version{name,code}",
+        "以官方模板为基准比对：`create` 生成的 app.json 或 reference 模板",
+        "**不要只看退出码**：解析器必须检测 stdout 中的 ` [ERROR] ` / `requires property` 并覆盖退出码判定。"
+      ],
+      "autoFix": "confirm",
+      "fixAction": "patchAppJsonRequiredFields",
+      "related": [
+        "ZEUS-005",
+        "ZEUS-008"
+      ],
+      "doc": "https://docs.zepp.com/docs/reference/app-json/"
+    },
+    {
+      "id": "ZEUS-007",
+      "title": "appId 非法（<= 10000）或未登记",
+      "category": "project",
+      "severity": "blocker",
+      "priority": 95,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "appId is invalid, please confirm it",
+          "appId is invalid"
+        ],
+        "regex": [
+          "appId is invalid[^\\n]*",
+          "invalid appId in [^\\n]*"
+        ]
+      },
+      "explain": "app.json 的 app.appId 必须 > 10000 且为数字。小于等于 10000 时 zpm 直接拒绝（但退出码为 0）。另外，真机预览/提审要求 appId 与 console.zepp.com 上登记的应用一致；本地 build 不校验登记状态。",
+      "causes": [
+        "用了示例值 10000/100/10001 以下的数字",
+        "把 appId 写成了字符串或带空格",
+        "appId 是模板占位值，尚未在 console.zepp.com 创建应用（云端阶段会失败）"
+      ],
+      "actions": [
+        "把 app.appId 改为 > 10000 的数字（如 20001 起）；如要上架/真机预览，在 console.zepp.com 创建应用并使用其分配的 appId",
+        "检查 appId 为 number 而非 string",
+        "解析器注意：`appId is invalid` 后的 exit code 可能是 0（见 ZEUS-006 说明）"
+      ],
+      "autoFix": "none",
+      "fixAction": null,
+      "related": [
+        "ZEUS-006",
+        "ZEUS-021"
+      ],
+      "doc": "https://console.zepp.com/"
+    },
+    {
+      "id": "ZEUS-008",
+      "title": "appType / 枚举值大小写不匹配",
+      "category": "project",
+      "severity": "error",
+      "priority": 97,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "is not one of enum values",
+          "app.appType is not one of enum values",
+          "What type of application do you want to create?"
+        ],
+        "regex": [
+          "app\\.appType is not one of enum values:[^\\n]+",
+          "is not one of enum values:[^\\n]+"
+        ]
+      },
+      "explain": "官方的 appType 枚举是**小写**：app / watchface / workout_extension（ComboBox 文案显示大写 APP/WATCHFACE/WORKOUT_EXTENSION 只是 label）。`--appType APP` 不会匹配，会触发交互式追问；非 TTY 下直接崩溃。app.json 里填大写同样会被 schema 拒绝。",
+      "causes": [
+        "照着 --help 里的 'Valid values: APP, WATCHFACE, WORKOUT_EXTENSION' 传了大写",
+        "app.json 里 app.appType 写成 'APP'",
+        "GUI 调用 create 时未做大小写归一化"
+      ],
+      "actions": [
+        "命令行传小写：`--appType app`（或 watchface / workout_extension）",
+        "app.json 写 `\"appType\": \"app\"`",
+        "GUI 调用前统一 `.toLowerCase()`；并规避非 TTY 下 create 的任何交互（见 ZEUS-014）"
+      ],
+      "autoFix": "auto",
+      "fixAction": "normalizeAppTypeToLowercase",
+      "related": [
+        "ZEUS-014",
+        "ZEUS-006"
+      ],
+      "doc": "https://docs.zepp.com/docs/reference/app-json/"
+    },
+    {
+      "id": "ZEUS-009",
+      "title": "targets 为空 / 目标机型全部被移除",
+      "category": "project",
+      "severity": "blocker",
+      "priority": 93,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "Please set at least one package.",
+          "Unsupported targets(",
+          "have been removed."
+        ],
+        "regex": [
+          "Unsupported targets\\(([^)]*)\\) have been removed",
+          "Please set at least one package"
+        ]
+      },
+      "explain": "app.json 的 targets 对象为空，或其中所有平台的 deviceSource 都不在 OSV2 设备表里（被 zeus 清掉）。旧式（v2）配置路径下，targets 里的平台必须带合法 deviceSource；v3 配置则按设备名匹配。",
+      "causes": [
+        "targets 写成 {} 或只有 platforms 没有 deviceSource",
+        "deviceSource 用了不存在/过期的数字（见 ZEUS-010）",
+        "把 v2 的 platforms.deviceSource 写法与 v3 的 st 写法混用",
+        "configVersion 缺失/非法导致走了 v2 分支（见 ZEUS-012）"
+      ],
+      "actions": [
+        "确保 app.json 有 `configVersion: \"v3\"` 且 `targets` 至少含一个机型",
+        "v3 写法：`targets.<设备名>.platforms: [{st:\"r\"}]`；v2 写法：`platforms: [{deviceSource: 9568512}]`",
+        "用官方设备表核对 deviceSource；GUI 里用机型多选重新生成 targets"
+      ],
+      "autoFix": "confirm",
+      "fixAction": "regenerateTargets",
+      "related": [
+        "ZEUS-010",
+        "ZEUS-012",
+        "ZEUS-011"
+      ],
+      "doc": "https://docs.zepp.com/docs/reference/app-json/#targets"
+    },
+    {
+      "id": "ZEUS-010",
+      "title": "deviceSource 不匹配 / 设备不在 targets 里（no matching target devices）",
+      "category": "project",
+      "severity": "blocker",
+      "priority": 92,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "no matching target devices",
+          "App V2 must have deviceSource in platform",
+          "Cannot resolve the build target",
+          "is not supported by this project's API Level"
+        ],
+        "regex": [
+          "no matching target devices",
+          "App V2 must have deviceSource in platform",
+          "Cannot resolve the build target:[^\\n]+",
+          "Device '[^']+' is not supported by this project's API Level"
+        ]
+      },
+      "explain": "app.json 的 platforms 里的 deviceSource（或 v3 的 st 屏幕类型）筛选后没有任何设备能匹配当前构建目标，于是 zpm 直接拒绝构建。常见于：deviceSource 填错/过期、targets 里没有模拟器/真机对应的机型、v3 工程把 target 键名写成非设备名。",
+      "causes": [
+        "deviceSource 数字写错、抄了旧设备表，或用了已下架机型",
+        "只配置了 r 屏但设备是 s/b 屏（st 不匹配）",
+        "v3 工程 target 键写成 gt/default 而不是真实设备名（如 'Amazfit Balance 2'）",
+        "app.json targets 与代码里声明要调试的机型不一致（模拟器里看不到小程序）"
+      ],
+      "actions": [
+        "在 GUI 里按设备名选择目标，自动生成 `platforms: [{st:'r'}...]`；v2 工程用官方设备表填 deviceSource",
+        "确认构建目标与 app.json targets 一致；v3 下 target 键名应为设备名（或运行 `zeus build -t \"<设备名>\"`）",
+        "检查屏幕类型 st 与设备是否一致（圆屏 r / 方屏 s / 手环 b）"
+      ],
+      "autoFix": "confirm",
+      "fixAction": "addTargetForDevice",
+      "related": [
+        "ZEUS-009",
+        "ZEUS-011",
+        "ZEUS-025"
+      ],
+      "doc": "https://docs.zepp.com/docs/reference/related-resources/device-list/"
+    },
+    {
+      "id": "ZEUS-011",
+      "title": "apiVersion/minVersion 与可用设备冲突（API Level too high）",
+      "category": "project",
+      "severity": "blocker",
+      "priority": 91,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "The current project's API Level version is too high and there is no available device for debugging currently.",
+          "API Level version is too high",
+          "Unsupported API_LEVEL",
+          "Unsupported API Level"
+        ],
+        "regex": [
+          "API Level version is too high[^\\n]*",
+          "Unsupported API[ _]?LEVEL[^\\n]*"
+        ]
+      },
+      "explain": "app.json 的 runtime.apiVersion.minVersion 高于当前可用设备（或设备表）能支持的上限，或 targets 里没有任何设备落在该 API Level 范围。实测：minVersion=6.0.0 会触发，<=5.0.0 正常。注意报错文案说“API Level too high”，但根因也可能是 targets 为空/机型全被过滤（targets 空也报同一句）。",
+      "causes": [
+        "minVersion 设得过高（如 6.0.0，而设备表/已下载设备只到 5.0）",
+        "targets 为空或平台全被过滤后，可用设备集合为空（同文案，见 ZEUS-009）",
+        "target 指定的机型不支持当前 minVersion"
+      ],
+      "actions": [
+        "把 runtime.apiVersion.minVersion 降到目标设备支持的上限（常见 4.0.0 / 3.5.0），或换一台支持该 API Level 的机型",
+        "确认 targets 非空且机型与屏幕类型正确（同文案可能来自 ZEUS-009）",
+        "真机/模拟器场景：确保模拟器已下载对应机型（见 ZEUS-019）"
+      ],
+      "autoFix": "confirm",
+      "fixAction": "lowerMinVersion",
+      "related": [
+        "ZEUS-009",
+        "ZEUS-010",
+        "ZEUS-019"
+      ],
+      "doc": "https://docs.zepp.com/docs/reference/app-json/#runtime"
+    },
+    {
+      "id": "ZEUS-012",
+      "title": "configVersion 缺失或非法（回退 v2 分支）",
+      "category": "project",
+      "severity": "error",
+      "priority": 89,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "Unsupported targets(",
+          "Please set at least one package."
+        ],
+        "regex": [
+          "Unsupported targets\\(([^)]*)\\) have been removed",
+          "Please set at least one package"
+        ]
+      },
+      "explain": "app.json 的 configVersion 缺失或不是 \"v3\" 时，zeus 静默回退到旧版 v2 配置分支（要求 platforms 带 deviceSource、targets 键为设备名等）。对 v3 工程来说，targets 中的平台会被认为不支持而删除，最终报“至少设置一个 package”。**表面症状是 targets 为空，根因是 configVersion**。",
+      "causes": [
+        "模板/手写 app.json 漏了 configVersion",
+        "configVersion 写成 V3（大写）或其他值（v2/v9）",
+        "复制旧项目 app.json 时保留了旧结构"
+      ],
+      "actions": [
+        "补上 `\"configVersion\": \"v3\"`（注意小写），再按 v3 结构写 targets（`targets.<设备名>.platforms: [{st:\"r\"}]` + module）",
+        "如果确实要 v2 结构，则 platforms 必须带 deviceSource（见 ZEUS-010）",
+        "GUI 项目识别时检查 configVersion，缺失/非法就明确提示，而不是让用户看“targets 被移除”"
+      ],
+      "autoFix": "auto",
+      "fixAction": "setConfigVersionV3",
+      "related": [
+        "ZEUS-009",
+        "ZEUS-010"
+      ],
+      "doc": "https://docs.zepp.com/docs/reference/app-json/#configversion"
+    },
+    {
+      "id": "ZEUS-013",
+      "title": "构建产物缺失 / 构建被静默中断（dist/*.zab 未生成）",
+      "category": "build",
+      "severity": "error",
+      "priority": 50,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "Build package error, the package name is undefined",
+          "no .zab file",
+          "No zab file to prune"
+        ],
+        "regex": [
+          "Build package error, the package name is ([^\\n]+)",
+          "No zab file to prune"
+        ]
+      },
+      "explain": "命令结束但 dist/ 下没有新的 .zab 产物。这是最可靠的失败信号：不要只信退出码（多个构建失败场景 exit code 仍为 0，例如缺 permissions、appId 非法）。典型伴随文本是 Build package error, the package name is undefined。本规则是兜底判定：若同时命中更具体的根因（icon/assets、layout、appId、targets、configVersion 等），以具体规则为主、本规则为次要。",
+      "causes": [
+        "前面任一校验失败（schema / icon / targets / layout / appId）导致构建在打包前中止",
+        "zpm 内层异常被 catch 后未向上抛，进程 exit 0",
+        "产物被写到了别处，或构建被用户/超时中断",
+        "磁盘满/权限问题导致写文件失败"
+      ],
+      "actions": [
+        "**解析器核心判据**：退出码 == 0 且（无 `Build package error` 等错误特征）且 dist 出现新 .zab 才算 BuildSucceeded；否则 BuildFailed",
+        "查看 stdout 中最后一个 ` [ERROR] ` / `[✘]` / `Error:` 行，按对应规则定位",
+        "检查 dist/ 目录与写权限，清理旧产物后再构建一次（避免用旧 .zab 误判成功）"
+      ],
+      "autoFix": "none",
+      "fixAction": null,
+      "related": [
+        "ZEUS-006",
+        "ZEUS-007",
+        "ZEUS-016",
+        "ZEUS-017"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/quick-start/"
+    },
+    {
+      "id": "ZEUS-014",
+      "title": "inquirer 在非 TTY 环境挂起/崩溃（ERR_USE_AFTER_CLOSE、readline was closed）",
+      "category": "cli",
+      "severity": "blocker",
+      "priority": 90,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "ERR_USE_AFTER_CLOSE",
+          "readline was closed",
+          "Which device would you like to preview?",
+          "What type of application do you want to create?",
+          "Which app template do you want to use?",
+          "bridge$"
+        ],
+        "regex": [
+          "ERR_USE_AFTER_CLOSE",
+          "readline was closed",
+          "\\? (?:Which|What|Should|On which)[^\\n]*\\(Use arrow keys\\)",
+          "bridge\\$"
+        ]
+      },
+      "explain": "zeus 的 create/build/dev/bridge 在参数不完整时会进入 inquirer 交互。GUI/CI 里没有 TTY，readline 被关闭后 inquirer 崩溃（ERR_USE_AFTER_CLOSE）或永久挂起（bridge）。实测触发条件：`create` 缺少完整参数、`--appType` 大小写错、`build -t` 非法 target、`--withAppSide false` 未满足 when 条件、`bridge` 命令本身。",
+      "causes": [
+        "非 TTY（子进程 stdio pipe / Electron spawn）下运行了会交互的命令",
+        "create 传参不完整或大小写不匹配（--appType APP、--template 未命中）",
+        "build -t 传了非法设备名，zeus 回落到“选设备”提示",
+        "`--withAppSide false` 字符串未被识别为 no，仍触发 app-side 追问",
+        "bridge 命令设计上就是交互式 REPL"
+      ],
+      "actions": [
+        "GUI 调用 create 时**不要依赖交互**：自行生成项目（复制模板+写 app.json），或使用带 PTY 的进程（node-pty）并预置答案",
+        "build/preview 必须传合法的 `-t <设备名>`；非法时立刻中止进程并提示合法设备列表（从警告行解析）",
+        "create 参数用**小写** appType；withAppSide/withSettings 用 `--withAppSide=true/false` 或干脆不传参走自己的模板",
+        "不要调用 `bridge` 除非有交互终端；用 `status` 查连接状态",
+        "解析器把 `ERR_USE_AFTER_CLOSE` / `(Use arrow keys)` / `bridge$` 识别为“需要交互/参数缺失”，绝不能当普通崩溃重试"
+      ],
+      "autoFix": "auto",
+      "fixAction": "abortAndKillInteractiveProcess",
+      "related": [
+        "ZEUS-008",
+        "ZEUS-015",
+        "ZEUS-018"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/quick-start/"
+    },
+    {
+      "id": "ZEUS-015",
+      "title": "create 参数语义反转（--withAppSide false / 非 TTY 仍弹交互）",
+      "category": "cli",
+      "severity": "error",
+      "priority": 96,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "Should this application contain a app-side component?",
+          "Should this application contain a settings component?",
+          "withAppSide"
+        ],
+        "regex": [
+          "Should this application contain a (?:app-side|settings) component\\?"
+        ]
+      },
+      "explain": "`--withAppSide` / `--withSettings` 在 create 里并不是干净的布尔开关：源码用 `promptWithAppSide !== 'no'` 判断，yargs 对 `--withAppSide false` 解析出 boolean false，`false !== 'no'` 成立 → 被当成“要 app-side”，还会继续追问 settings；只有 `--withAppSide no` 能跳过。非 TTY 下无论哪种都会因后续追问崩溃。",
+      "causes": [
+        "把命令行布尔参数当常规 boolean 用（`--withAppSide false`）",
+        "yargs 把 false 解析为 boolean，而 create.js 期望字符串 'no'",
+        "依赖 `create` 的交互式流程"
+      ],
+      "actions": [
+        "不要依赖 `zeus create` 的 --withAppSide/--withSettings 控制组件；GUI 自己复制模板后增删 app-side/setting 目录与 module 配置",
+        "如必须用 CLI：传 `--withAppSide no`（不是 false），并且仍要处理后续 settings 追问",
+        "记录为上游 bug，升级 zeus-cli 后复测"
+      ],
+      "autoFix": "none",
+      "fixAction": null,
+      "related": [
+        "ZEUS-014",
+        "ZEUS-008"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/quick-start/"
+    },
+    {
+      "id": "ZEUS-016",
+      "title": "构建产物缺失 icon：assets 目录名与 targets 不一致 / 图标不存在",
+      "category": "build",
+      "severity": "error",
+      "priority": 86,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "The icon in app.json is empty or the image does not exist",
+          "The icon file does not exist",
+          "The icon in app.json is empty"
+        ],
+        "regex": [
+          "The icon in app\\.json is empty or the image does not exist",
+          "The icon file does not exist"
+        ]
+      },
+      "explain": "zpm 按 `<target 目录名>.<屏幕类型>` 在 assets/ 下找图标和资源，例如 target 为 `Amazfit Balance 2`、平台 st=r 时，会找 `assets/Amazfit Balance 2.r/icon.png`。assets 目录名与 targets 键名/屏幕类型不一致时，报“icon 为空或不存在”，不会告诉你到底找了哪个路径。",
+      "causes": [
+        "assets 下目录名与 targets 键名不一致（如 targets 用设备名，assets 还是 default/gt）",
+        "缺少屏幕类型后缀（`assets/gt.r` vs `assets/gt`）",
+        "app.icon 指向的文件不存在或扩展名不对",
+        "targets 键名改了但 assets 目录没同步改"
+      ],
+      "actions": [
+        "按 `assets/<target名>.<st>/<icon>` 组织资源（如 `assets/Amazfit Balance 2.r/icon.png`）",
+        "检查 app.json 的 app.icon 与 assets 下的文件是否同名存在",
+        "GUI 在改 targets/设备名时同步重命名 assets 目录；构建前做“assets 目录 vs targets 键名”一致性检查"
+      ],
+      "autoFix": "confirm",
+      "fixAction": "syncAssetsDirWithTargets",
+      "related": [
+        "ZEUS-010",
+        "ZEUS-017",
+        "ZEUS-026"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/quick-start/"
+    },
+    {
+      "id": "ZEUS-017",
+      "title": "缺少 layout 文件（zosLoader:./[name].[pf].layout.js 解析失败）",
+      "category": "build",
+      "severity": "error",
+      "priority": 85,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "Could not load",
+          ".layout.js",
+          "PLUGIN_ERROR",
+          "could not be resolved"
+        ],
+        "regex": [
+          "Could not load [^\\n]*layout\\.js[^\\n]*ENOENT",
+          "is imported by [^\\n]*, but could not be resolved",
+          "PLUGIN_ERROR"
+        ]
+      },
+      "explain": "页面用 `zosLoader:./[name].[pf].layout.js` 动态加载布局（r/s/b 三种屏幕），但对应 `<name>.r.layout.js` / `.s.layout.js` / `.b.layout.js` 文件缺失，rollup 解析阶段报 ENOENT。错误里显示的是临时目录 `Temp\\zpm-xxxx` 路径，容易让人找不到源文件。",
+      "causes": [
+        "新增页面时只写了 page js，没有生成对应 .r/.s/.b.layout.js",
+        "改了页面文件名但 layout 文件没跟着改",
+        "`[name]` 占位符与实际文件名不匹配",
+        "assets/布局目录被误删或没从模板复制"
+      ],
+      "actions": [
+        "按报错里的 `.../page/xxx.r.layout.js` 找到对应源文件路径，补齐 `xxx.r.layout.js`、`xxx.s.layout.js`、`xxx.b.layout.js`",
+        "或改用普通 import（不使用 zosLoader 动态布局）",
+        "GUI 项目体检：扫描 `zosLoader:` 引用并检查对应 layout 文件是否存在（构建前拦截）"
+      ],
+      "autoFix": "none",
+      "fixAction": "openProjectCheckLayout",
+      "related": [
+        "ZEUS-016",
+        "ZEUS-013"
+      ],
+      "doc": "https://docs.zepp.com/docs/reference/app-json/"
+    },
+    {
+      "id": "ZEUS-018",
+      "title": "zeus 未登录 / 登录态失效（401）",
+      "category": "auth",
+      "severity": "blocker",
+      "priority": 84,
+      "sourceTag": "源码推断",
+      "match": {
+        "text": [
+          "Login information is invalid",
+          "Invalid token,please login again",
+          "Please login again",
+          "The login page has been opened in the default browser.",
+          "Login success",
+          "login status: no login"
+        ],
+        "regex": [
+          "login status:\\s*no login",
+          "Login information is invalid[^\\n]*",
+          "Invalid token,?\\s*please login again[^\\n]*",
+          "The login page has been opened[^\\n]*"
+        ]
+      },
+      "explain": "preview（云端二维码/上传）/bridge 需要 Zepp 账号。未登录或 token 失效时，zeus 可能自动打开浏览器登录页（有 TTY 时）或直接报 401/“Login information is invalid”。在无 TTY 的 GUI 子进程里，自动登录流程可能无法完成或导致超时。",
+      "causes": [
+        "从未执行 `zeus login`",
+        "token 过期/被服务端注销/切换了账号环境",
+        "在无 TTY 环境触发自动登录，浏览器打开后无法完成回调",
+        "网络/代理访问 user.zepp.com 失败"
+      ],
+      "actions": [
+        "先查 `zeus status`：`login status: logged` 才继续 preview/bridge；`no login` 则引导登录",
+        "GUI 提供“登录”按钮：启动 `zeus login`（可 `--no-browser` 粘贴回调 URL），或复用已登录的 `~/.zepp/.zeus`",
+        "登录后重试；若仍 401，执行 `zeus logout` 再登录",
+        "无 TTY 时不要静默调用 preview，先做 status 预检"
+      ],
+      "autoFix": "confirm",
+      "fixAction": "startZeusLogin",
+      "related": [
+        "ZEUS-019",
+        "ZEUS-020"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/quick-start/"
+    },
+    {
+      "id": "ZEUS-019",
+      "title": "模拟器连不上（connect simulator failed / xhr poll error / timeout）",
+      "category": "simulator",
+      "severity": "error",
+      "priority": 83,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "connect simulator failed on",
+          "simulator disconnected, please restart the simulator",
+          "xhr poll error",
+          "simulator connect status: disconnected",
+          "connect simulator failed"
+        ],
+        "regex": [
+          "connect simulator failed on ([^\\s!]+)",
+          "simulator disconnected, please restart the simulator",
+          "simulator connect status:\\s*disconnected"
+        ]
+      },
+      "explain": "zeus install/dev 通过 socket.io 连接 `http://127.0.0.1:7650`（模拟器）。模拟器没启动、端口被占、或模拟器版本不兼容时连接失败，报 `xhr poll error`（端口没监听/连接被拒）或 `timeout`（端口被其它程序占用但不说 socket.io）。",
+      "causes": [
+        "官方模拟器未启动或崩溃",
+        "7650 端口被别的进程占用（见 ZEUS-020）",
+        "simulatorHost/simulatorPort 配置不对（`zeus config` 里可改）",
+        "模拟器未下载对应机型（连上了但推包失败）",
+        "防火墙/代理拦截本机回环"
+      ],
+      "actions": [
+        "先 `zeus status` 看 `simulator connect status`；disconnected 则启动/重启模拟器",
+        "检查 7650 监听：`netstat -ano | findstr :7650`，占用则结束非模拟器进程（见 ZEUS-020）",
+        "确认 `zeus config get` 中 simulator_host=127.0.0.1、simulator_port=7650",
+        "连接成功仍失败：在模拟器里下载/选择对应机型后重试"
+      ],
+      "autoFix": "confirm",
+      "fixAction": "startOrRestartSimulator",
+      "related": [
+        "ZEUS-020",
+        "ZEUS-018",
+        "ZEUS-011"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/simulator/"
+    },
+    {
+      "id": "ZEUS-020",
+      "title": "端口 7650 被占用（EADDRINUSE / netstat 占用）",
+      "category": "simulator",
+      "severity": "error",
+      "priority": 81,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "EADDRINUSE",
+          "address already in use",
+          ":7650",
+          "connect simulator failed on http://127.0.0.1:7650"
+        ],
+        "regex": [
+          "EADDRINUSE[^\\n]*",
+          "address already in use[^\\n]*",
+          "connect simulator failed on http://127\\.0\\.0\\.1:7650"
+        ]
+      },
+      "explain": "7650 是模拟器与 zeus 的通信端口。被其它进程占用时，模拟器可能起不来，zeus 连接表现为 timeout/xhr poll error（实测），或在模拟器自身日志里看到 EADDRINUSE。",
+      "causes": [
+        "上一次模拟器进程未正常退出，仍占用 7650",
+        "其它开发工具/Node 进程占用了 7650",
+        "Windows 动态端口/保留端口冲突（较少见）"
+      ],
+      "actions": [
+        "`netstat -ano | findstr :7650` 找 PID，再 `tasklist /FI \"PID eq <pid>\"` 确认进程名；确认是 zeus/模拟器残留或非模拟器进程后结束它（若占用者本身是模拟器本体，不要杀，改用它的端口或先正常关闭）",
+        "在 GUI 里展示占用进程 PID/名称/路径，提供“结束占用进程”按钮（需二次确认；结束前校验进程名/路径未变）",
+        "官方模拟器固定监听 7650（ide.js 硬编码）：不要承诺“把模拟器改到别的端口”；只能改 CLI 连接目标（zeus config / simulatorHost/Port）以连接另一个模拟器实例",
+        "重启模拟器后 `zeus status` 确认 connected"
+      ],
+      "autoFix": "confirm",
+      "fixAction": "killPort7650Owner",
+      "related": [
+        "ZEUS-019"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/simulator/"
+    },
+    {
+      "id": "ZEUS-021",
+      "title": "network 传输失败：ECONNRESET / 超时 / 代理错误",
+      "category": "network",
+      "severity": "error",
+      "priority": 80,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "ECONNRESET",
+          "ETIMEDOUT",
+          "ECONNREFUSED",
+          "socket hang up",
+          "AxiosError",
+          "getaddrinfo ENOTFOUND",
+          "self-signed certificate",
+          "unable to verify the first certificate",
+          "network timeout"
+        ],
+        "regex": [
+          "AxiosError:[^\\n]*",
+          "(?:ECONNRESET|ETIMEDOUT|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|EPROTO)[^\\n]*",
+          "socket hang up",
+          "getaddrinfo ENOTFOUND[^\\n]*"
+        ]
+      },
+      "explain": "zeus 在启动时会拉设备表（upload-cdn.zepp.com），preview 时上传包、下载预览资源（需访问 *.zepp.com / 用户所在区域 host）。网络被墙、代理配置错误、DNS 异常时，出现 axios 错误。实测死代理下 `cache update` 直接抛 AxiosError 栈并退出；`fetchDevices` 失败时会 `console.log(e)` 后 exit 1。",
+      "causes": [
+        "网络不通/被防火墙拦截，或需要代理但未配置",
+        "系统代理/环境变量 HTTP(S)_PROXY 指向失效地址",
+        "DNS 解析失败或证书校验失败（公司 MITM 代理）",
+        "CDN 临时故障"
+      ],
+      "actions": [
+        "先用浏览器/`curl` 测 `https://upload-cdn.zepp.com/zeppos/devkit/zeus/v1/devices.json` 与 user.zepp.com 可达性",
+        "检查代理：GUI 应读取系统代理并支持“不走代理/自定义代理”；必要时给 zeus 子进程显式设置或清除 HTTP_PROXY/HTTPS_PROXY",
+        "可先离线构建（`build` 不依赖设备表缓存时仍会尝试更新，失败可重试或使用缓存 `~/.zepp/.zeus_devices`）",
+        "有缓存时保留 `~/.zepp/.zeus_devices`，避免每次因网络失败阻断"
+      ],
+      "autoFix": "none",
+      "fixAction": null,
+      "related": [
+        "ZEUS-002",
+        "ZEUS-018",
+        "ZEUS-010"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/quick-start/"
+    },
+    {
+      "id": "ZEUS-022",
+      "title": "zeus 调用失败 exit 126（.cmd shim 被 timeout/包装器直接执行）",
+      "category": "environment",
+      "severity": "warning",
+      "priority": 94,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "[EXIT_CODE=126]",
+          "exit code 126",
+          "zeus: command not found",
+          "Permission denied"
+        ],
+        "regex": [
+          "exit(?:ed with)? code 126",
+          "zeus: command not found",
+          "\\[EXIT_CODE=126\\]"
+        ]
+      },
+      "explain": "zeus 命令在 Windows 上有 zeus（sh 脚本）、zeus.cmd、zeus.ps1 三个 shim。普通 bash 直接敲 zeus 可用（解析到 zeus.cmd），但被 timeout(.exe) 或某些非交互进程包装器直接执行时会 exit 126（无输出）。这不是 zeus 的错误，而是调用层问题；GUI 应统一用 node 直接调 bin/main.js。另：node 直调时帮助文本显示 `main.js xxx` 而不是 `zeus xxx`。 解析器将其视为「调用层告警」而非业务失败：仅在日志确实显示 exit 126/命令未启动时提示，不会抢其他错误规则的主规则位置。",
+      "causes": [
+        "在 bash/MSYS 下用 timeout 包装 zeus（.cmd shim 无法被 timeout.exe 直接执行）——实测 exit 126",
+        "用其他进程包装器/非交互 spawn 直接执行 .cmd 或无扩展 sh shim",
+        "PATH 中 npm 全局目录缺失或选中了错误的 shim（曾出现 zeus: command not found）"
+      ],
+      "actions": [
+        "GUI 统一用 `node <prefix>/node_modules/@zeppos/zeus-cli/bin/main.js <args>` 启动（跨 shell 稳定、可被 timeout 包装、能拿真实退出码）；或 `cmd.exe /d /s /c zeus.cmd ...` 走 cmd 垫片",
+        "若必须用 zeus 命令：cmd/PowerShell 用 zeus.cmd；bash 直接敲 zeus 可用，但不要用 timeout 包它（需要超时就 `timeout N node main.js ...`）",
+        "解析器要兼容：node 直调时帮助文本是 `main.js xxx`，不是 `zeus xxx`；`[EXIT_CODE=126]` 且无输出应识别为调用层失败，而非 zeus 业务错误"
+      ],
+      "autoFix": "auto",
+      "fixAction": "useNodeInvocation",
+      "related": [
+        "ZEUS-014"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/quick-start/"
+    },
+    {
+      "id": "ZEUS-023",
+      "title": "中文/非 ASCII 路径问题",
+      "category": "environment",
+      "severity": "warning",
+      "priority": 60,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "code page",
+          "UnicodeEncodeError",
+          "The filename, directory name, or volume label syntax is incorrect"
+        ],
+        "regex": [
+          "[\\u4e00-\\u9fff][^\\n]{0,80}(?:ENOENT|not found|EPERM|failed|invalid)",
+          "(?:ENOENT|EPERM|failed|invalid)[^\\n]{0,80}[\\u4e00-\\u9fff]",
+          "UnicodeEncodeError",
+          "(?:非\\s*UTF-?8|not\\s+UTF-?8|UTF-?8[^\\n]{0,20}(?:乱码|garbled))",
+          "(?:[\\u4e00-\\u9fff][^\\n]{0,20}乱码|乱码[^\\n]{0,20})"
+        ]
+      },
+      "explain": "中文路径在 zeus 1.10.3 的 build 实测未阻断（中文目录可构建）。已知风险集中在两处：(1) Windows 非 UTF-8 区域设置下 zeus preview 终端打印的 ASCII 二维码会乱码（官方 FAQ 建议改区域设置并重启）；(2) 某些旧工具/插件或终端编码对中文路径支持不佳。本工具已绕开终端二维码（自行渲染），中文路径仍建议给“警告”而非阻断。注意：本规则只在出现“路径/编码相关错误信号 + 中文”或明确的“乱码/非 UTF-8”告警时命中；普通中文日志不会命中。（实测：在中文 Windows 代码页 936 下，zeus 输出为 UTF-8+ANSI，系统命令输出为 GBK/936——解析器对 zeus 用 utf8、对 netstat/tasklist 等系统命令用 gbk 解码。）",
+      "causes": [
+        "Windows 区域设置非 UTF-8（Beta: 使用 Unicode UTF-8 提供全球语言支持 未勾选）",
+        "旧版本工具对非 ASCII 路径处理不佳（社区反馈）",
+        "终端/管道编码不是 UTF-8 导致输出乱码"
+      ],
+      "actions": [
+        "GUI 不依赖终端二维码：自行用 qrcode 库渲染；在中文 Windows（代码页 936）下终端 ASCII 二维码会乱码，但构建/模拟器/真机预览不受影响",
+        "建议项目路径尽量用英文/数字/下划线；如遇路径报错再移到纯英文路径重试（不作为硬性阻断）",
+        "子进程输出统一按 UTF-8 解码（Node 默认 utf8），避免乱码导致解析失败"
+      ],
+      "autoFix": "none",
+      "fixAction": null,
+      "related": [
+        "ZEUS-005",
+        "ZEUS-024"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/faq/"
+    },
+    {
+      "id": "ZEUS-024",
+      "title": "包体积超限 / 构建产物过大",
+      "category": "build",
+      "severity": "error",
+      "priority": 58,
+      "sourceTag": "假设待验证",
+      "match": {
+        "text": [
+          "exceeds the maximum size",
+          "package size exceeds",
+          "file too large",
+          "size limit",
+          "too large to",
+          "超过大小限制",
+          "包体积"
+        ],
+        "regex": [
+          "(?:exceeds?|over)[^\\n]{0,40}(?:size|limit)[^\\n]*",
+          "(?:package|file|zab)[^\\n]{0,30}(?:too large|size limit)[^\\n]*"
+        ]
+      },
+      "explain": "Zepp OS 应用/表盘包有体积与资源限制（具体阈值以官方提审文档为准，未验证）。超出时本地 build 可能成功、上传预览/提审阶段才失败；本地构建未复现。",
+      "causes": [
+        "assets 里放了大量未压缩图片/音频",
+        "未 prune 中间产物（`zeus prune --ip` 可移除中间产物）",
+        "依赖打进包里导致体积膨胀",
+        "超出提审平台限制（非本地构建限制）"
+      ],
+      "actions": [
+        "构建后统计 dist/*.zab 大小与资源占比，在 GUI 里展示；超过阈值预警",
+        "使用 `zeus prune --ip` 去除中间产物后再评估体积",
+        "压缩图片/移除非必要资源；查看官方提审大小限制",
+        "把该规则标为“待验证”，命中时展示为“可能超限”，不要断言具体 MB 数"
+      ],
+      "autoFix": "none",
+      "fixAction": null,
+      "related": [
+        "ZEUS-013",
+        "ZEUS-016"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/quick-start/"
+    },
+    {
+      "id": "ZEUS-025",
+      "title": "update-notifier / 版本更新提示干扰输出",
+      "category": "cli",
+      "severity": "info",
+      "priority": 55,
+      "sourceTag": "源码推断",
+      "match": {
+        "text": [
+          "New version available!",
+          "Run `npm install @zeppos/zeus-cli -g` to update!",
+          "Update available",
+          "Changelog:"
+        ],
+        "regex": [
+          "New version available!",
+          "Changelog:\\s*https://[^\\n]+",
+          "Run `npm install @zeppos/zeus-cli -g` to update!"
+        ]
+      },
+      "explain": "zeus 启动时做版本检查（每 3 天一次，需联网查 npm 最新版），有新版本会打印一个橙色边框的提示框；create 的 yeoman 模板还会用 update-notifier 检查模板更新。它不是错误，但会污染 stdout：既不是事件、也不是错误，可能干扰基于位置/首行的解析。",
+      "causes": [
+        "本地 zeus 版本落后于 npm 最新版",
+        "设备缓存/版本缓存过期（3 天）",
+        "模板用 yeoman 且模板有新版本"
+      ],
+      "actions": [
+        "解析器把 `New version available!` 的整段方框（╭…╰）识别为噪音并折叠/剥离，不计入错误",
+        "建议用户执行提示里的更新命令（或 GUI 提示有新版）",
+        "解析器不要假设“第一行就是构建开始”，应逐行扫描事件特征"
+      ],
+      "autoFix": "none",
+      "fixAction": null,
+      "related": [
+        "ZEUS-013"
+      ],
+      "doc": "https://www.npmjs.com/package/@zeppos/zeus-cli"
+    },
+    {
+      "id": "ZEUS-026",
+      "title": "图标尺寸不足告警 / 设计规格不达标",
+      "category": "build",
+      "severity": "warning",
+      "priority": 54,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "[WARNING] The minimum width and height of the image",
+          "needs to be",
+          "Design Guide: https://docs.zepp.com/docs/designs/visual/icons/"
+        ],
+        "regex": [
+          "The minimum width and height of the image (.+?) needs to be (\\d+)",
+          "\\[WARNING\\] In order to achieve better display effects on Zepp OS"
+        ]
+      },
+      "explain": "图标尺寸小于设备要求的最小边长（如 248px）时，zeus 打印黄色 `[WARNING]` 但**继续构建且退出码 0**。这与提审规格（icon 240×240、截图 360×360）相关，属于“会成功但可能被打回/显示效果差”的问题。",
+      "causes": [
+        "icon.png 尺寸小于目标设备要求（如 72×72 的旧图标）",
+        "模板图标未替换",
+        "设计规格不符合官方提审要求"
+      ],
+      "actions": [
+        "按警告里给出的最小边长为该 target 生成足够大的 icon（或直接 240×240 透明圆形）",
+        "GUI 在构建结果里保留 warning 级别条目，不要因 exit 0 就隐藏",
+        "提审前用 M6 的规格检查（icon 240×240、截图 360×360 透明底）"
+      ],
+      "autoFix": "none",
+      "fixAction": null,
+      "related": [
+        "ZEUS-016",
+        "ZEUS-024"
+      ],
+      "doc": "https://docs.zepp.com/docs/designs/visual/icons/"
+    },
+    {
+      "id": "ZEUS-027",
+      "title": "install 参数错误（--path/--url 缺失/互斥、文件不存在、.zab 多包需 --target）",
+      "category": "cli",
+      "severity": "error",
+      "priority": 79,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "one of --path <zip file> or --url <zip download URL> is required",
+          "options --path and --url are mutually exclusive",
+          "file not found:",
+          "the outer package contains",
+          "does not match any device package",
+          "is not a valid ZIP file"
+        ],
+        "regex": [
+          "one of --path <zip file> or --url <zip download URL> is required",
+          "options --path and --url are mutually exclusive[^\\n]*",
+          "file not found: (.+)",
+          "the outer package contains (\\d+) device packages[^\\n]*",
+          "--target \"([^\"]+)\" does not match any device package[^\\n]*"
+        ]
+      },
+      "explain": "`zeus install` 要求 --path 或 --url 二选一；--path 指向的路径必须存在且是项目根目录/合法 zip/.zab。一个 .zab 内含多设备包时必须用 --target 选择设备；否则报错列出可选包。",
+      "causes": [
+        "没有传 --path/--url，或同时传了两个",
+        "路径拼错/相对路径基准不对（cwd 不是预期目录）",
+        "传入的目录缺 app.json（不是 ZeppOS 项目）",
+        "多设备 .zab 未指定 --target，或 --target 名称不匹配"
+      ],
+      "actions": [
+        "使用绝对路径传 --path；安装目录时确认里面有 app.json",
+        "多设备包：按报错列出的设备名/平台码传 `--target <设备名>`；GUI 可先解析 .zab 列出包再让用户选",
+        "先做参数校验：缺 --path/--url、路径不存在、同时传两者，在调用前就拦截并给中文提示"
+      ],
+      "autoFix": "confirm",
+      "fixAction": "fixInstallArgs",
+      "related": [
+        "ZEUS-004",
+        "ZEUS-019"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/quick-start/"
+    },
+    {
+      "id": "ZEUS-028",
+      "title": "preview/build 参数组合非法（--local 与 --select 互斥、--host 需 IPv4 且配合 --local）",
+      "category": "cli",
+      "severity": "error",
+      "priority": 78,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "--local cannot be combined with --select",
+          "--host is only valid with --local",
+          "--host must be an IPv4 address"
+        ],
+        "regex": [
+          "--local cannot be combined with --select",
+          "--host is only valid with --local",
+          "--host must be an IPv4 address, got \"([^\"]+)\""
+        ]
+      },
+      "explain": "preview 的 yargs 校验在参数组合非法时，会先打印整屏 help 再打印一行错误（exit 1）。常见的还有 `--host` 没配 `--local`、或 `--host` 不是 IPv4。",
+      "causes": [
+        "同时传 --local 和 --select",
+        "传了 --host 但没传 --local",
+        "--host 填了域名/主机名/非法 IP",
+        "GUI 把参数拼错（如把 --host 当普通网络选项）"
+      ],
+      "actions": [
+        "参数预校验：--local 与 --select 二选一；--host 仅与 --local 同用且必须是 IPv4",
+        "GUI 自动探测本机 LAN IPv4 填入 --host，或直接用默认值",
+        "解析器注意：这类错误输出前面是 help，应扫描最后一行错误而不是首行"
+      ],
+      "autoFix": "confirm",
+      "fixAction": "fixPreviewArgs",
+      "related": [
+        "ZEUS-014",
+        "ZEUS-029"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/quick-start/"
+    },
+    {
+      "id": "ZEUS-029",
+      "title": "preview 云端/本地预览服务失败（生成二维码失败 / 本地服务起不来）",
+      "category": "network",
+      "severity": "error",
+      "priority": 77,
+      "sourceTag": "源码推断",
+      "match": {
+        "text": [
+          "Failed to start local preview server",
+          "Generating preview qrcode failed",
+          "getting package failed",
+          "No accessible LAN IPv4 address found",
+          "local preview server failed to bind",
+          "Failed to get server address"
+        ],
+        "regex": [
+          "Failed to start local preview server[^\\n]*",
+          "Generating preview qrcode failed[^\\n]*",
+          "No accessible LAN IPv4 address found[^\\n]*",
+          "local preview server failed to bind ([^:]+): ([^\\n]+)"
+        ]
+      },
+      "explain": "preview 分云端与 --local 两种：云端要上传包并生成 zpkd1:// 二维码；--local 要在本机起 HTTP 服务并选一个可达的 LAN IPv4。网络不可达/无可用网卡/端口绑定失败时会报对应英文。",
+      "causes": [
+        "网络不可达（见 ZEUS-021）或登录失效（见 ZEUS-018）",
+        "没有可用的局域网 IPv4（离线/仅回环网卡）",
+        "本机端口绑定失败/被防火墙拦截",
+        "回调上传接口 401/超时"
+      ],
+      "actions": [
+        "先用 `zeus status` 确认登录，再确认网络与 LAN IPv4（`ipconfig`）",
+        "优先走 --local 并在 GUI 里自渲染二维码（绕开终端 ASCII 二维码）；--host 填本机 LAN IPv4",
+        "云端失败可重试，或改用 --local；把原始日志归档供排查"
+      ],
+      "autoFix": "none",
+      "fixAction": null,
+      "related": [
+        "ZEUS-018",
+        "ZEUS-021",
+        "ZEUS-023"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/quick-start/"
+    },
+    {
+      "id": "ZEUS-030",
+      "title": "未知/未匹配的错误（兜底：原样展示 + 复制搜索）",
+      "category": "fallback",
+      "severity": "error",
+      "priority": 0,
+      "sourceTag": "实测",
+      "match": {
+        "text": [],
+        "regex": []
+      },
+      "explain": "未命中知识库时，不硬编造原因。原样展示日志，并给出对应的官方文档入口与“复制并搜索”按钮。",
+      "causes": [
+        "新版本 zeus 改了文案",
+        "罕见环境问题",
+        "尚未收录的新错误"
+      ],
+      "actions": [
+        "原样展示最后一条 `[✘]`/`[ERROR]`/`Error:` 行与其上下文",
+        "提供「复制并搜索」：自动带上关键词 + site:docs.zepp.com / zeppos 关键字",
+        "把本次原始日志（含 ANSI 与否）归档，并记录未命中特征，便于后续补规则"
+      ],
+      "autoFix": "none",
+      "fixAction": null,
+      "related": [],
+      "doc": "https://docs.zepp.com/"
+    },
+    {
+      "id": "ZEUS-031",
+      "title": "--target 不是合法设备（不在设备列表）",
+      "category": "project",
+      "severity": "error",
+      "priority": 98,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "is not a valid device, it must be one of",
+          "Invalid device(s):",
+          "is not supported by this project's API Level"
+        ],
+        "regex": [
+          "'([^']+)' is not a valid device, it must be one of (\\[.*\\])",
+          "Invalid device\\(s\\): ([^\\n]+), must be one of (\\[.*\\])",
+          "Device '([^']+)' is not supported by this project's API Level \\(([^)]+)\\); available: (.+)"
+        ]
+      },
+      "explain": "传给 -t/--target 的值不是 zeus 认可的设备名（也不在其别名表里）。zeus 不会直接退出，而是打印警告后回落到“选设备”交互，非 TTY 的 GUI 子进程因此崩溃（ERR_USE_AFTER_CLOSE）。合法值来自设备表里的 productName（如 Amazfit Balance 2），不是 app.json 的 target 键名，也不是 deviceSource 数字。",
+      "causes": [
+        "把 app.json 的 targets 键名（如 gt、default）当成 --target",
+        "设备名拼写/大小写/空格不一致（如 GTR 4 vs Amazfit GTR 4）",
+        "用了已下架/未收录的机型名",
+        "传了 deviceSource 数字或平台码（--target 只接受设备名/别名）"
+      ],
+      "actions": [
+        "从警告行解析合法设备列表（must be one of [...]），在 GUI 里用下拉选择而不是手填",
+        "注意区别：--target 是“设备名”（Amazfit Balance 2）；app.json 的 targets 键是构建目标名；v2 的 deviceSource 是数字",
+        "build/preview 传合法设备名；非法时直接中止并提示，不要让它进入 inquirer"
+      ],
+      "autoFix": "auto",
+      "fixAction": "pickValidTargetFromDeviceList",
+      "related": [
+        "ZEUS-010",
+        "ZEUS-014",
+        "ZEUS-008"
+      ],
+      "doc": "https://docs.zepp.com/docs/reference/related-resources/device-list/"
+    },
+    {
+      "id": "ZEUS-032",
+      "title": "端口 7650 被占用（EADDRINUSE / address already in use）",
+      "category": "simulator",
+      "severity": "error",
+      "priority": 81,
+      "sourceTag": "社区已知",
+      "match": {
+        "text": [
+          "EADDRINUSE",
+          "address already in use"
+        ],
+        "regex": [
+          "EADDRINUSE[^\\n]*",
+          "address already in use[^\\n]*"
+        ]
+      },
+      "explain": "7650 是模拟器与 zeus 的通信端口。被其它进程占用时，模拟器可能起不来，zeus 连接表现为 timeout/xhr poll error（实测）；若占用发生在模拟器或 Node 进程自身，则日志里会出现 EADDRINUSE / address already in use。本规则覆盖后者（社区已知文案），前者由 ZEUS-019/020 覆盖。",
+      "causes": [
+        "上一次模拟器进程未正常退出，仍占用 7650",
+        "其它开发工具/Node 进程占用了 7650",
+        "Windows 动态端口/保留端口冲突（较少见）"
+      ],
+      "actions": [
+        "`netstat -ano | findstr :7650` 找 PID，再 `tasklist /FI \"PID eq <pid>\"` 确认进程名；确认是非模拟器进程/残留后结束它（模拟器本体占用时不要杀，改连它的端口或正常关闭后重启）",
+        "在 GUI 里展示占用进程 PID/名称/路径，提供“结束占用进程”按钮（需二次确认；结束前校验进程名/路径未变）",
+        "官方模拟器固定监听 7650（ide.js 硬编码），不要自动改模拟器端口；只能改 CLI 的 simulatorHost/Port 去连另一个实例；重启模拟器后 `zeus status` 确认 connected"
+      ],
+      "autoFix": "confirm",
+      "fixAction": "killPort7650Owner",
+      "related": [
+        "ZEUS-019",
+        "ZEUS-020"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/simulator/"
+    },
+    {
+      "id": "ZEUS-033",
+      "title": "运行时缺少权限码 / Permission denied",
+      "category": "project",
+      "severity": "error",
+      "priority": 74,
+      "sourceTag": "假设待验证",
+      "match": {
+        "text": [
+          "Permission denied",
+          "permission denied",
+          "permission not granted",
+          "permission check failed",
+          "no permission",
+          "缺少权限"
+        ],
+        "regex": [
+          "(?:Permission|permission) (?:denied|not granted|check failed)[^\\n]*",
+          "permission[^\\n]*not (?:declared|granted|authorized)[^\\n]*",
+          "(?:missing|requires?|needs?|lack of) permissions?[^\\n]*"
+        ]
+      },
+      "explain": "设备应用/伴生服务在运行时调用需要授权的 API（如读取设备信息、本地存储、健康数据），但 app.json 的 permissions 未声明对应权限码，系统拒绝并打印 Permission denied。注意：本地 build 不会替你检查权限码（实测非法权限码也能构建成功），只能在运行时日志里发现；具体权限码清单以官方文档为准，不要凭空编造。",
+      "causes": [
+        "代码调用了需授权 API，但 app.json 的 permissions 未加入对应权限码",
+        "权限码拼写错误或大小写不符（本地构建不校验，运行时才暴露）",
+        "仅配置了 app-side/settings 需要的权限，漏了设备端权限",
+        "目标设备/API Level 对该权限码不支持"
+      ],
+      "actions": [
+        "从运行时日志定位报错前最后调用的 API，对照官方权限码清单在 app.json permissions 中补上对应项",
+        "GUI 提供「一键加入 permissions」：把命中的权限码写入 app.json（保留其余字段与顺序）并提示需重新构建",
+        "补充后重新构建并重新推送到设备/模拟器验证；若仍失败，检查权限码是否属于当前 API Level",
+        "把该规则命中显示为“可能缺少权限码”，同时给出官方权限清单入口，不臆造具体权限码"
+      ],
+      "autoFix": "confirm",
+      "fixAction": "addPermissionToAppJson",
+      "related": [
+        "ZEUS-006"
+      ],
+      "doc": "https://docs.zepp.com/docs/reference/app-json/#permissions"
+    },
+    {
+      "id": "ZEUS-034",
+      "title": "create 目标目录已存在",
+      "category": "cli",
+      "severity": "error",
+      "priority": 72,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "already exists."
+        ],
+        "regex": [
+          "\"([^\"]+)/\" already exists\\."
+        ]
+      },
+      "explain": "zeus create <projectName> 在目标目录已存在时立即报错（不会覆盖）。这是 zeus 的保护行为，不是环境问题。GUI 创建向导若用项目名生成目录，需先检查同名目录是否存在；若用户想复用目录，应走「打开已有项目」或换一个项目名。",
+      "causes": [
+        "当前目录下已有同名文件夹",
+        "上一次 create 失败后残留了半成品目录",
+        "用户想往已有项目里再 create"
+      ],
+      "actions": [
+        "换一个项目名，或先手动删除/移走同名目录（GUI 提示并展示路径，不自动删）",
+        "若是上次失败残留：确认无有价值文件后删除再重试",
+        "已有项目请用「打开项目」，不要重新 create"
+      ],
+      "autoFix": "none",
+      "fixAction": null,
+      "related": [
+        "ZEUS-004",
+        "ZEUS-014"
+      ],
+      "doc": "https://docs.zepp.com/docs/guides/quick-start/"
+    },
+    {
+      "id": "ZEUS-035",
+      "title": "缺少 @zeppos/zml 运行时依赖",
+      "category": "dependency",
+      "severity": "error",
+      "priority": 88,
+      "sourceTag": "实测",
+      "match": {
+        "text": [
+          "Module \"@zeppos/zml/base-app\" could not be resolved",
+          "@zeppos/zml/base-app could not be resolved",
+          "please install it (npm install @zeppos/zml)",
+          "install @zeppos/zml"
+        ],
+        "regex": [
+          "Module \"@zeppos/zml[^\"]*\" could not be resolved",
+          "please install it \\(npm install @zeppos/zml\\)"
+        ]
+      },
+      "explain": "模板声明了 @zeppos/zml 依赖，但项目里没有 node_modules，rollup 无法解析该模块。",
+      "causes": [
+        "复制模板后没有执行 npm install",
+        "package.json 里声明了 @zeppos/zml 但 node_modules 缺失"
+      ],
+      "actions": [
+        "在项目目录执行 npm install",
+        "本应用「新建项目」会自动检测 @zeppos/zml 并执行 npm install，若失败请手动执行"
+      ],
+      "autoFix": true,
+      "fixAction": "npm-install",
+      "related": [
+        "ZEUS-017"
+      ],
+      "doc": null
+    }
+  ]
+}

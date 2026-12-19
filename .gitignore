@@ -1,0 +1,44 @@
+# ── 依赖 ──
+node_modules/
+package-lock.json
+
+# ── 构建产物 ──
+app/release/
+dist/
+build/
+out/
+*.asar
+*.blockmap
+
+# ── 打包产物 ──
+*.exe
+*.msi
+*.zip
+!app/assets/*.zip
+
+# ── 验证/实验代码（体积大，不入库）──
+spike/
+reference/
+
+# ── 运行时数据 ──
+logs/
+*.log
+screenshots/
+*.png
+!docs/images/*.png
+
+# ── 编辑器/系统 ──
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── 临时文件 ──
+*.tmp
+*.bak
+.zeppos-backup/
+test-*.js
+tmp/
